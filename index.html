@@ -171,6 +171,9 @@ function demo(){const f={id:'f_demo',nazev:'Zemědělské družstvo Ukázka',kod
  return{v:1,demo:true,cfg:cfg0(),firms:[f],machines:[m1,m2,m3],del:[]}}
 if(!D||!Array.isArray(D.machines))D=demo();
 D.cfg=Object.assign(cfg0(),D.cfg||{});if(!D.cfg.osv)D.cfg.osv=OSV0;D.del=D.del||[];
+// firmy, které mají být v aplikaci vždy (i v nové instalaci na GitHub Pages); smazaná firma se znovu nepřidá
+const FIRMS0=[{id:'f_sofiko',nazev:'SOFIKO s.r.o.',kod:'SOFIKO',adresa:'Průmyslová 1510, 537 01 Chrudim',ico:'',kontakt:'',updated:'2026-12-04T14:40:00.000Z'}];
+FIRMS0.forEach(f=>{if(!D.firms.some(x=>x.id===f.id)&&!D.del.includes(f.id))D.firms.push(Object.assign({},f))});
 const ui={firm:'',mid:null,rid:null,tab:'rev',q:'',det:false};
 try{Object.assign(ui,JSON.parse(localStorage.getItem(KEY+'-ui'))||{});ui.det=false}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(D));localStorage.setItem(KEY+'-ui',JSON.stringify({firm:ui.firm,mid:ui.mid,tab:ui.tab}))}catch(e){}};
@@ -419,7 +422,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(a==='scan')$('camIn').click();
  else if(a==='allV'&&r){CK.forEach(([k])=>{if(r.prohl[k]!=='-')r.prohl[k]='V'});touch(m);renderPane()}
  else if(a==='addZ'&&r){r.zav.push({id:uid('z'),popis:'',cl:'',sev:'B',termin:''});touch(m);renderPane();const ins=pane.querySelectorAll('[data-k=popis][data-z]');if(ins.length)ins[ins.length-1].focus()}
- else if(a==='clearDemo'){D={v:1,demo:false,cfg:D.cfg,firms:[],machines:[],del:[]};ui.mid=null;ui.firm='';saveLocal();renderAll();firmDlg(null)}});
+ else if(a==='clearDemo'){const gone=['f_demo',...D.machines.filter(m=>m.firmId==='f_demo').map(m=>m.id)];D={v:1,demo:false,cfg:D.cfg,firms:D.firms.filter(f=>f.id!=='f_demo'),machines:D.machines.filter(m=>m.firmId!=='f_demo'),del:D.del.concat(gone)};gone.forEach(i=>dirty.add(i));if(COL)flush();ui.mid=null;ui.firm='';saveLocal();renderAll();firmDlg(null)}});
 pane.addEventListener('click',e=>{const t=e.target;let b;const m=mach(),r=curRev(m);if(!m)return;
  if(b=t.closest('[data-rid]')){ui.rid=b.dataset.rid;ui.tab='rev';renderAll();return}
  if(!r)return;
