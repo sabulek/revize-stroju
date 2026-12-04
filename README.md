@@ -20,7 +20,10 @@ Celý program je jeden soubor `index.html`. Nic se neinstaluje, stačí ho otev�
 - **Nová revize** převezme měřená místa z minulé revize.
 - **Protokol o kontrole stroje (PDF):** formát A4 s náhledem, který se mění při psaní.
 - **Přehled PDF:** všechny stroje firmy s poslední a příští revizí.
-- **Fotka výrobního štítku:** Claude přečte štítek a doplní údaje stroje. Funguje jen na claude.ai.
+- **Fotka výrobního štítku:** z fotky štítku se doplní údaje stroje (typ, výrobní číslo, rok, napětí, výkon, proud, krytí). Před zápisem je zkontroluješ. Štítek se čte třemi způsoby:
+  - na claude.ai ho přečte Claude, bez dalšího nastavení;
+  - na GitHubu s vlastním Claude API klíčem (okno Technik) ho přečte také Claude. Je to nejpřesnější a platí se za použití API. Klíč zůstane jen v zařízení a nejde do zálohy;
+  - na GitHubu bez klíče čte text přímo telefon (Tesseract). Je to zdarma, ale méně přesné. Poprvé se stáhne asi 10 MB dat a je k tomu potřeba internet.
 - **Hromadné mazání:** dlouhým podržením stroje v seznamu se zapne výběr. Smazání jde 20 s vrátit.
 - **Záloha:** v okně Technik a přístroj lze uložit a načíst `.json` se všemi firmami, stroji a revizemi.
 
