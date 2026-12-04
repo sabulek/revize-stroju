@@ -210,23 +210,50 @@ function stat(m){const r=lastRev(m);if(!r)return{k:'',t:'Bez revize'};const nx=n
 
 /* ---------- ukládání: prohlížeč + účet claude.ai ---------- */
 let COL=null,syncState='local',dirty=new Set(),flushT=null,loaded=false;
-function setSync(s){syncState=s;$('sync').textContent={local:'Ukládám jen v tomto prohlížeči',busy:'Ukládám…',ok:'Uloženo v účtu ✓',err:'Uložení do účtu selhalo – data jsou v prohlížeči'}[s]}
+function setSync(s){syncState=s;const gh=COL&&COL.gh;$('sync').textContent={local:'Ukládám jen v tomto zařízení',busy:gh?'Synchronizuji…':'Ukládám…',ok:gh?'Sdíleno přes GitHub ✓':'Uloženo v účtu ✓',err:gh?'Sdílení selhalo – data jsou v zařízení':'Uložení do účtu selhalo – data jsou v prohlížeči'}[s]}
 function touch(o){if(o)o.updated=new Date().toISOString();if(D.demo){D.demo=false;D.firms.forEach(f=>dirty.add(f.id));D.machines.forEach(m=>dirty.add(m.id));dirty.add('cfg')}if(o)dirty.add(o.id||'cfg');saveLocal();if(COL){clearTimeout(flushT);flushT=setTimeout(flush,1200)}}
 async function flush(){if(!COL||!dirty.size)return;setSync('busy');const ids=[...dirty];dirty.clear();
  try{for(const id of ids){const o=id==='cfg'?D.cfg:D.firms.find(f=>f.id===id)||D.machines.find(m=>m.id===id);
-  if(o)await COL.doc(id).set({t:id==='cfg'?'cfg':id[0],updated:o.updated||new Date().toISOString(),json:JSON.stringify(o)});else await COL.doc(id).delete()}setSync('ok')}
+  if(o)await COL.doc(id).set({t:id==='cfg'?'cfg':id[0],updated:o.updated||new Date().toISOString(),json:JSON.stringify(o)});else await COL.doc(id).delete()}if(COL.commit)await COL.commit();setSync('ok')}
  catch(e){ids.forEach(i=>dirty.add(i));setSync('err')}}
 function applyRemote(docs){let ch=false;const seen=new Set();
  if(D.demo&&docs.some(d=>/^[fm]_/.test(d.id))){D.demo=false;D.firms=[];D.machines=[];ui.mid=null;ui.firm='';ch=true}
- for(const d of docs){const id=d.id,v=d.data()||{};seen.add(id);let o;try{o=JSON.parse(v.json)}catch(e){continue}if(D.del.includes(id))continue;
+ for(const d of docs){const id=d.id,v=d.data()||{};seen.add(id);if(D.del.includes(id))continue;
+  if(v.del){const arr=id.startsWith('f_')?D.firms:id.startsWith('m_')?D.machines:null,i=arr?arr.findIndex(x=>x.id===id):-1;if(i>=0){if(String(arr[i].updated||'')>String(v.updated||''))dirty.add(id);else{arr.splice(i,1);D.del.push(id);ch=true}}continue}
+  let o;try{o=JSON.parse(v.json)}catch(e){continue}
   if(id==='cfg'){if(String(v.updated||'')>String(D.cfg.updated||'')){D.cfg=Object.assign(cfg0(),o);if(!D.cfg.osv)D.cfg.osv=OSV0;ch=true}else if(String(v.updated||'')<String(D.cfg.updated||''))dirty.add('cfg');continue}
   const arr=id.startsWith('f_')?D.firms:id.startsWith('m_')?D.machines:null;if(!arr)continue;const i=arr.findIndex(x=>x.id===id);
   if(i<0){arr.push(o);ch=true}else if(String(v.updated||'')>String(arr[i].updated||'')){arr[i]=o;ch=true}else if(String(v.updated||'')<String(arr[i].updated||''))dirty.add(id)}
  if(!loaded){loaded=true;if(!D.demo){D.firms.forEach(f=>{if(!seen.has(f.id))dirty.add(f.id)});D.machines.forEach(m=>{if(!seen.has(m.id))dirty.add(m.id)});D.del.forEach(id=>{if(seen.has(id))dirty.add(id)})}}
  if(ch){if(!mach())ui.mid=(visible()[0]||{}).id||null;saveLocal();const a=document.activeElement;if(a&&a.closest&&a.closest('#pane')&&a.matches('input,textarea'))softRender();else renderAll()}
  if(dirty.size)flush()}
-(async()=>{try{const C=window.claude;if(!C||typeof C.use!=='function')return;const db=await C.use('db'),u=await C.use('user');if(!db||!u)return;const id=await u.id();if(!id)return;
- COL=db.collection('data/users/'+id);setSync('busy');const tm=setTimeout(()=>{if(!loaded)setSync('err')},10000);
+/* ---------- sdílení mezi zařízeními přes soukromý GitHub repozitář ---------- */
+const ghCfg=()=>{try{return JSON.parse(localStorage.getItem('agro-gh'))||{}}catch(e){return {}}};
+const u8b64=t=>{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)};
+const b64u8=t=>new TextDecoder().decode(Uint8Array.from(atob(String(t).replace(/\s/g,'')),c=>c.charCodeAt(0)));
+function ghStore(token,repo){const API=`https://api.github.com/repos/${repo}/contents/revize-data.json`,H={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+ let docs={},sha=null,pend={},cb=null,chain=Promise.resolve(),busy=false;
+ const err=(st)=>{const e=new Error('gh '+st);e.status=st;return e};
+ async function pull(){const r=await fetch(API+'?t='+Date.now(),{headers:H,cache:'no-store'});if(r.status===404){sha=null;docs={};return}if(!r.ok)throw err(r.status);const j=await r.json();sha=j.sha;
+  let txt=j.content?b64u8(j.content):'';if(!txt&&j.git_url){const b=await fetch(j.git_url,{headers:H,cache:'no-store'});if(!b.ok)throw err(b.status);txt=b64u8((await b.json()).content)}
+  try{docs=(JSON.parse(txt||'{}').docs)||{}}catch(e){docs={}}}
+ const emit=()=>{if(cb)cb({docs:Object.entries(docs).map(([id,v])=>({id,data:()=>v}))})};
+ async function refresh(){if(busy||Object.keys(pend).length)return;busy=true;try{await pull();emit()}finally{busy=false}}
+ async function commit(){const p=pend;if(!Object.keys(p).length)return;pend={};busy=true;
+  try{for(let k=0;k<4;k++){await pull();for(const[id,v]of Object.entries(p)){const o=docs[id];if(!o||String(v.updated||'')>=String(o.updated||''))docs[id]=v}
+    const r=await fetch(API,{method:'PUT',headers:H,body:JSON.stringify({message:'Revize strojů – uložení dat',content:u8b64(JSON.stringify({v:1,docs},null,0)),...(sha?{sha}:{})})});
+    if(r.ok){sha=(await r.json()).content.sha;emit();return}if(r.status!==409&&r.status!==422)throw err(r.status)}throw err(409)}
+  catch(e){Object.entries(p).forEach(([id,v])=>{if(!pend[id])pend[id]=v});throw e}finally{busy=false}}
+ return{gh:true,repo,
+  doc:id=>({set:async v=>{pend[id]=v},delete:async()=>{pend[id]={del:true,t:id[0],updated:new Date().toISOString()}}}),
+  commit:()=>(chain=chain.then(commit,commit)),
+  onSnapshot(f,ef){cb=f;const go=()=>refresh().catch(e=>{if(ef)ef(e)});go();setInterval(()=>{if(document.visibilityState==='visible')go()},30000);
+   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()});window.addEventListener('focus',go);window.addEventListener('online',()=>{go();if(dirty.size)flush()})},
+  test:async()=>{const r=await fetch(`https://api.github.com/repos/${repo}`,{headers:H,cache:'no-store'});if(!r.ok)throw err(r.status);const j=await r.json();if(!j.permissions||!j.permissions.push)throw err(403);return j}}}
+function ghConnect(){const g=ghCfg();if(!g.token||!g.repo)return false;COL=ghStore(g.token,g.repo);setSync('busy');
+ COL.onSnapshot(sn=>{applyRemote(sn.docs);if(!dirty.size)setSync('ok')},()=>setSync('err'));return true}
+(async()=>{try{const C=window.claude;if(!C||typeof C.use!=='function'){ghConnect();return}const db=await C.use('db'),u=await C.use('user');if(!db||!u)return;const id=await u.id();if(!id)return;
+ if(COL)return;COL=db.collection('data/users/'+id);setSync('busy');const tm=setTimeout(()=>{if(!loaded)setSync('err')},10000);
  COL.onSnapshot(sn=>{clearTimeout(tm);applyRemote(sn.docs);if(!dirty.size)setSync('ok')},()=>{clearTimeout(tm);setSync('err')})}catch(e){setSync('local')}})();
 
 /* ---------- protokol (SVG A4, mm) ---------- */
@@ -392,8 +419,18 @@ function firmDlg(f){const nw=!f;f=f||{id:uid('f_'),nazev:'',kod:'',adresa:'',ico
 function cfgDlg(){const c=D.cfg,fl=[['technik','Revizní technik'],['osv','Ev. č. osvědčení'],['firma','Firma'],['ico','IČO'],['adresa','Adresa'],['tel','Telefon'],['misto','Místo vystavení'],['lhuta','Výchozí lhůta revizí [měsíce]'],['prist','Měřicí přístroj'],['pvc','Výrobní číslo přístroje'],['kal','Kalibrace (datum / platnost)']];
  $('dlgBox').innerHTML=`<h3>Revizní technik a měřicí přístroj</h3><p class="muted">Tyto údaje jdou do každého protokolu. Přístroj můžeš u konkrétní revize přepsat.</p><div class="g2">${fl.map(([k,l])=>`<div${k==='adresa'||k==='prist'?' style="grid-column:1/-1"':''}><label for="c-${k}">${l}</label><input id="c-${k}" value="${esc(c[k])}"></div>`).join('')}</div>
   ${SMP?'':`<label for="c-akey">Claude API klíč – pro přesné čtení štítků (volitelné)</label><input id="c-akey" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(akey())}"><p class="muted" style="margin:4px 0 0">Klíč zůstane jen v tomto zařízení, nejde do zálohy. Bez klíče čte štítky telefon sám, méně přesně.</p>`}
-  <div class="row"><button class="btn pri" id="dOk">Uložit</button><button class="btn" id="dX">Zavřít</button></div><h3 style="margin-top:18px">Záloha</h3><p class="muted">Všechny firmy, stroje a revize v jednom souboru.</p><div class="row"><button class="btn" id="dExp">Uložit zálohu .json</button><button class="btn" id="dImp">Načíst zálohu</button></div>`;
+  <div class="row"><button class="btn pri" id="dOk">Uložit</button><button class="btn" id="dX">Zavřít</button></div>${window.claude&&typeof window.claude.use==='function'?'':`<h3 style="margin-top:18px">Sdílení mezi zařízeními</h3><p class="muted">Na iPadu, telefonu i počítači uvidíš stejné firmy, stroje a revize. Data se ukládají do tvého <b>soukromého</b> GitHub repozitáře. Na každém zařízení zadej stejný repozitář a token.</p>
+  <div class="g2"><div><label for="c-ghr">Repozitář pro data</label><input id="c-ghr" placeholder="sabulek/revize-stroju-data" value="${esc(ghCfg().repo||'sabulek/revize-stroju-data')}"></div><div><label for="c-ght">GitHub token</label><input id="c-ght" type="password" autocomplete="off" placeholder="github_pat_…" value="${esc(ghCfg().token||'')}"></div></div>
+  <p class="muted" id="ghSt" style="margin:4px 0 0">${COL&&COL.gh?'Stav: sdílení je zapnuté ('+esc(COL.repo)+').':'Stav: vypnuto – data jsou jen v tomto zařízení.'}</p>
+  <div class="row"><button class="btn" id="dGh">${COL&&COL.gh?'Uložit nastavení sdílení':'Zapnout sdílení'}</button>${COL&&COL.gh?'<button class="btn" id="dGhOff">Vypnout sdílení</button>':''}</div>`}
+  <h3 style="margin-top:18px">Záloha</h3><p class="muted">Všechny firmy, stroje a revize v jednom souboru.</p><div class="row"><button class="btn" id="dExp">Uložit zálohu .json</button><button class="btn" id="dImp">Načíst zálohu</button></div>`;
  $('dlg').hidden=false;$('dOk').onclick=()=>{fl.forEach(([k])=>c[k]=$('c-'+k).value.trim());const ak=$('c-akey');if(ak)try{ak.value.trim()?localStorage.setItem('agro-akey',ak.value.trim()):localStorage.removeItem('agro-akey')}catch(e){}c.id='cfg';touch(c);closeDlg();renderAll();toast('Uloženo')};$('dX').onclick=closeDlg;
+ const gb=$('dGh');if(gb)gb.onclick=async()=>{const repo=$('c-ghr').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$|\/$/g,''),token=$('c-ght').value.trim(),st=$('ghSt');
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token){st.textContent='Vyplň repozitář (jméno/repozitář) i token.';return}st.textContent='Ověřuji přístup…';
+  try{const j=await ghStore(token,repo).test();if(!j.private){st.textContent='Repozitář je veřejný – data zákazníků by viděl kdokoli. Nastav ho jako Private.';return}
+   localStorage.setItem('agro-gh',JSON.stringify({token,repo}));if(COL&&COL.gh){location.reload();return}loaded=false;ghConnect();closeDlg();toast('Sdílení zapnuto')}
+  catch(e){st.textContent={401:'Token není platný.',403:'Token nemá právo zápisu (Contents: Read and write) do tohoto repozitáře.',404:'Repozitář nenalezen – zkontroluj název, nebo token k němu nemá přístup.'}[e.status]||'Nepodařilo se spojit s GitHubem – zkontroluj internet.'}};
+ const go=$('dGhOff');if(go)go.onclick=()=>{localStorage.removeItem('agro-gh');location.reload()};
  $('dExp').onclick=()=>saveFile('revize-stroju-zaloha-'+today()+'.json',new Blob([JSON.stringify({firms:D.firms,machines:D.machines,cfg:D.cfg},null,1)],{type:'application/json'}));$('dImp').onclick=()=>$('fileIn').click()}
 const closeDlg=()=>{$('dlg').hidden=true};
 $('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});

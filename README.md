@@ -36,7 +36,12 @@ Celý program je jeden soubor `index.html`. Nic se neinstaluje, stačí ho otev�
   - funguje i bez signálu (`sw.js`),
   - ukládá PDF přes systémové sdílení (Soubory, WhatsApp, e-mail).
 
-  Data jsou v tomto režimu uložená v zařízení. Mezi zařízeními se přenášejí zálohou `.json`.
+  Data jsou v tomto režimu uložená v zařízení. Mezi zařízeními je sdílí **soukromý GitHub repozitář**:
+  1. Na GitHubu založ **soukromý** (Private) repozitář, např. `revize-stroju-data`.
+  2. Vytvoř token: Settings → Developer settings → Fine-grained tokens → Generate new token. U položky Repository access zvol jen `revize-stroju-data`. U Permissions nastav Contents: **Read and write**.
+  3. Na každém zařízení otevři Technik a přístroj → Sdílení mezi zařízeními a zadej repozitář a token.
+
+  Data jsou v souboru `revize-data.json`. Změny se odešlou do pár sekund. Ostatní zařízení si je načtou při otevření aplikace a pak každých 30 s. Do veřejného repozitáře program data neuloží. Bez signálu se ukládá v zařízení a odešle se po připojení.
 - **claude.ai:** program běží i jako artefakt. Tam má data v cloudu pod účtem, stejná na počítači i na iPadu, a umí číst štítky z fotky.
 
 ## Formát zálohy (JSON)
