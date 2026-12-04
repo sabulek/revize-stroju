@@ -1,6 +1,6 @@
 # Revize strojů
 
-Webový program pro revize elektrických zařízení zemědělských strojů. Vede evidenci strojů podle firem a z revizí tvoří protokoly v PDF. Autor: Dámelektriku s.r.o.
+Webový program pro kontroly zemědělských strojů podle NV č. 378/2001 Sb. včetně jejich elektrického zařízení. Vede evidenci strojů podle firem a z revizí tvoří protokoly v PDF. Autor: Dámelektriku s.r.o.
 
 Celý program je jeden soubor `index.html`. Nic se neinstaluje, stačí ho otevřít v prohlížeči.
 
@@ -15,7 +15,7 @@ Celý program je jeden soubor `index.html`. Nic se neinstaluje, stačí ho otev�
   4. Závady: třída A/B/C, ustanovení normy a termín odstranění.
   5. Posudek: automaticky nebo ručně. Příští revize se počítá podle lhůty.
 - **Nová revize** převezme měřená místa z minulé revize.
-- **Protokol PDF:** formát A4 s náhledem, který se mění při psaní.
+- **Protokol o kontrole stroje (PDF):** formát A4 s náhledem, který se mění při psaní.
 - **Přehled PDF:** všechny stroje firmy s poslední a příští revizí.
 - **Fotka výrobního štítku:** Claude přečte štítek a doplní údaje stroje. Funguje jen na claude.ai.
 - **Hromadné mazání:** dlouhým podržením stroje v seznamu se zapne výběr. Smazání jde 20 s vrátit.
