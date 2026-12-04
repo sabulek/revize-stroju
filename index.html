@@ -211,11 +211,15 @@ function stat(m){const r=lastRev(m);if(!r)return{k:'',t:'Bez revize'};const nx=n
 /* ---------- ukládání: prohlížeč + účet claude.ai ---------- */
 let COL=null,syncState='local',dirty=new Set(),flushT=null,loaded=false;
 function setSync(s){syncState=s;const gh=COL&&COL.gh;$('sync').textContent={local:'Ukládám jen v tomto zařízení',busy:gh?'Synchronizuji…':'Ukládám…',ok:gh?'Sdíleno přes GitHub ✓':'Uloženo v účtu ✓',err:gh?'Sdílení selhalo – data jsou v zařízení':'Uložení do účtu selhalo – data jsou v prohlížeči'}[s]}
-function touch(o){if(o)o.updated=new Date().toISOString();if(D.demo){D.demo=false;D.firms.forEach(f=>dirty.add(f.id));D.machines.forEach(m=>dirty.add(m.id));dirty.add('cfg')}if(o)dirty.add(o.id||'cfg');saveLocal();if(COL){clearTimeout(flushT);flushT=setTimeout(flush,1200)}}
+function touch(o){if(o)o.updated=new Date().toISOString();if(o&&ui.tab==='rev'&&o===D.machines.find(m=>m.id===ui.mid)){const r=(o.revs||[]).find(x=>x.id===ui.rid)||lastRev(o);if(r)r.updated=o.updated}if(D.demo){D.demo=false;D.firms.forEach(f=>dirty.add(f.id));D.machines.forEach(m=>dirty.add(m.id));dirty.add('cfg')}if(o)dirty.add(o.id||'cfg');saveLocal();if(COL){clearTimeout(flushT);flushT=setTimeout(flush,1200)}}
 async function flush(){if(!COL||!dirty.size)return;setSync('busy');const ids=[...dirty];dirty.clear();
  try{for(const id of ids){const o=id==='cfg'?D.cfg:D.firms.find(f=>f.id===id)||D.machines.find(m=>m.id===id);
   if(o)await COL.doc(id).set({t:id==='cfg'?'cfg':id[0],updated:o.updated||new Date().toISOString(),json:JSON.stringify(o)});else await COL.doc(id).delete()}if(COL.commit)await COL.commit();setSync('ok')}
  catch(e){ids.forEach(i=>dirty.add(i));setSync('err')}}
+/* sloučení stroje ze dvou zařízení: revize se slučují jednotlivě, žádná se neztratí */
+function mergeMach(a,b){const ua=String(a.updated||''),ub=String(b.updated||''),nw=ub>ua?b:a,od=nw===a?b:a,del=[...new Set([...(a.revDel||[]),...(b.revDel||[])])],R=new Map();
+ for(const r of [...(od.revs||[]),...(nw.revs||[])]){const c=R.get(r.id);if(!c||String(r.updated||'')>=String(c.updated||''))R.set(r.id,r)}
+ const out=Object.assign({},nw,{revs:[...R.values()].filter(r=>!del.includes(r.id))});if(del.length)out.revDel=del;return out}
 function applyRemote(docs){let ch=false;const seen=new Set();
  if(D.demo&&docs.some(d=>/^[fm]_/.test(d.id))){D.demo=false;D.firms=[];D.machines=[];ui.mid=null;ui.firm='';ch=true}
  for(const d of docs){const id=d.id,v=d.data()||{};seen.add(id);if(D.del.includes(id))continue;
@@ -223,7 +227,8 @@ function applyRemote(docs){let ch=false;const seen=new Set();
   let o;try{o=JSON.parse(v.json)}catch(e){continue}
   if(id==='cfg'){if(String(v.updated||'')>String(D.cfg.updated||'')){D.cfg=Object.assign(cfg0(),o);if(!D.cfg.osv)D.cfg.osv=OSV0;ch=true}else if(String(v.updated||'')<String(D.cfg.updated||''))dirty.add('cfg');continue}
   const arr=id.startsWith('f_')?D.firms:id.startsWith('m_')?D.machines:null;if(!arr)continue;const i=arr.findIndex(x=>x.id===id);
-  if(i<0){arr.push(o);ch=true}else if(String(v.updated||'')>String(arr[i].updated||'')){arr[i]=o;ch=true}else if(String(v.updated||'')<String(arr[i].updated||''))dirty.add(id)}
+  if(i<0){arr.push(o);ch=true}else if(id.startsWith('m_')){const mg=mergeMach(arr[i],o),js=JSON.stringify(mg);if(js!==JSON.stringify(arr[i])){if(ui.rid&&arr[i].id===ui.mid&&!mg.revs.some(r=>r.id===ui.rid))ui.rid=null;arr[i]=mg;ch=true}if(js!==JSON.stringify(o))dirty.add(id)}
+  else if(String(v.updated||'')>String(arr[i].updated||'')){arr[i]=o;ch=true}else if(String(v.updated||'')<String(arr[i].updated||''))dirty.add(id)}
  if(!loaded){loaded=true;if(!D.demo){D.firms.forEach(f=>{if(!seen.has(f.id))dirty.add(f.id)});D.machines.forEach(m=>{if(!seen.has(m.id))dirty.add(m.id)});D.del.forEach(id=>{if(seen.has(id))dirty.add(id)})}}
  if(ch){if(!mach())ui.mid=(visible()[0]||{}).id||null;saveLocal();const a=document.activeElement;if(a&&a.closest&&a.closest('#pane')&&a.matches('input,textarea'))softRender();else renderAll()}
  if(dirty.size)flush()}
@@ -240,7 +245,7 @@ function ghStore(token,repo){const API=`https://api.github.com/repos/${repo}/con
  const emit=()=>{if(cb)cb({docs:Object.entries(docs).map(([id,v])=>({id,data:()=>v}))})};
  async function refresh(){if(busy||Object.keys(pend).length)return;busy=true;try{await pull();emit()}finally{busy=false}}
  async function commit(){const p=pend;if(!Object.keys(p).length)return;pend={};busy=true;
-  try{for(let k=0;k<4;k++){await pull();for(const[id,v]of Object.entries(p)){const o=docs[id];if(!o||String(v.updated||'')>=String(o.updated||''))docs[id]=v}
+  try{for(let k=0;k<4;k++){await pull();for(const[id,v]of Object.entries(p)){const o=docs[id];if(o&&v.json&&o.json&&id.startsWith('m_')){try{const mg=mergeMach(JSON.parse(o.json),JSON.parse(v.json));docs[id]=Object.assign({},v,{updated:mg.updated,json:JSON.stringify(mg)});continue}catch(e){}}if(!o||String(v.updated||'')>=String(o.updated||''))docs[id]=v}
     const r=await fetch(API,{method:'PUT',headers:H,body:JSON.stringify({message:'Revize strojů – uložení dat',content:u8b64(JSON.stringify({v:1,docs},null,0)),...(sha?{sha}:{})})});
     if(r.ok){sha=(await r.json()).content.sha;emit();return}if(r.status!==409&&r.status!==422)throw err(r.status)}throw err(409)}
   catch(e){Object.entries(p).forEach(([id,v])=>{if(!pend[id])pend[id]=v});throw e}finally{busy=false}}
@@ -529,7 +534,7 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab],[dat
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.closest('#tabs'))return;const m=mach(),r=curRev(m),a=b.dataset.act;
  if(a==='pdf')return exportProto();if(!m&&a!=='clearDemo')return;
  if(a==='newR')newRev(m);
- else if(a==='delR'){if(ui.cdel!=='r'){ui.cdel='r';renderPane();return}m.revs=m.revs.filter(x=>x!==r);ui.rid=null;ui.cdel=null;touch(m);renderAll()}
+ else if(a==='delR'){if(ui.cdel!=='r'){ui.cdel='r';renderPane();return}m.revs=m.revs.filter(x=>x!==r);m.revDel=[...new Set([...(m.revDel||[]),r.id])];ui.rid=null;ui.cdel=null;touch(m);renderAll()}
  else if(a==='delM'){if(ui.cdel!=='m'){ui.cdel='m';renderPane();return}D.machines=D.machines.filter(x=>x!==m);D.del.push(m.id);dirty.add(m.id);ui.mid=null;ui.cdel=null;ui.det=false;touch(null);if(COL)flush();renderAll();toast('Stroj smazán')}
  else if(a==='dupM'){const c=JSON.parse(JSON.stringify(m));c.id=uid('m_');c.revs=[];c.cislo=String((parseInt(m.cislo)||0)+1);c.vc='';D.machines.push(c);ui.mid=c.id;ui.tab='stroj';touch(c);renderAll();toast('Kopie stroje – uprav číslo a údaje')}
  else if(a==='scan')$('camIn').click();else if(a==='gal')$('galIn').click();
