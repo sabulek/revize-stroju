@@ -7,13 +7,16 @@ Celý program je jeden soubor `index.html`. Nic se neinstaluje, stačí ho otev�
 ## Co umí
 
 - **Firmy a stroje:** seznam strojů rozdělený podle firem (provozovatelů). Lze v něm hledat a u každého stroje je vidět stav: v pořádku, revize do 30 dnů, po termínu / nevyhovuje, bez revize.
-- **Údaje stroje:** evidenční číslo, název, typ, výrobce, výrobní číslo, rok výroby a umístění. Dále elektrické údaje: napájení, soustava, příkon, jmenovitý proud, jištění, třída ochrany, krytí a přívod. U každého stroje je lhůta revizí.
-- **Revize v pěti krocích:**
-  1. Podklady: číslo zprávy se vyplní samo jako `zkratka-firmy_číslo-stroje/rok`. Dále druh revize, datumy, předpisy a měřicí přístroj.
-  2. Prohlídka a zkoušky: 12 bodů podle ČSN EN 60204-1, u každého vyhovuje / nevyhovuje / netýká se.
-  3. Měření: Rpe, Riso, IΔ, tΔ, Zs, Iuz a vlastní měření. Výsledek se vyhodnotí z limitu (`≤ 0,3`, `≥ 1`). Hodnoty mimo rozsah přístroje se zadávají jako `>200`.
-  4. Závady: třída A/B/C, ustanovení normy a termín odstranění.
-  5. Posudek: automaticky nebo ručně. Příští revize se počítá podle lhůty.
+- **Údaje stroje:** inventární číslo, název, typ, výrobce, výrobní číslo, rok výroby a umístění. Dále elektrické údaje: napájení, soustava, příkon, jmenovitý proud, hlavní jištění a jištění přívodu, napětí řídicích obvodů, třída ochrany, krytí a vnější prostředí. U každého stroje je lhůta revizí.
+- **Zpráva o revizi el. instalace a kontrole bezpečnosti stroje** (podle formuláře F03, NV č. 378/2001 Sb.):
+  1. Podklady a postup: číslo zprávy (`zkratka-firmy_číslo-stroje/rok`), druh kontroly, datum, postup (ČSN EN 60204-1, průvodní dokumentace, místní předpis) a měřicí přístroj.
+  2. Hodnoty naměřené při revizi: spojitost ochranného obvodu, impedance smyčky, izolační odpor silových a řídicích obvodů (pod 1 MΩ nevyhovuje) a další měření.
+  3. Funkční zkoušky: tlačítko STOP, nouzové zastavení, proudová relé, rozběh po obnovení napětí a vlastní zkouška.
+  4. Minimální požadavky § 3 odst. 1 NV 378/2001 (písm. a–r): ANO / částečně / NE / neověřováno a způsob ověření.
+  5. Závady: třída A/B/C, ustanovení normy a termín odstranění.
+  6. Závěr: elektrická instalace JE / NENÍ schopná provozu a stroj SPLŇUJE / NESPLŇUJE požadavky NV. Příští kontrola se počítá podle lhůty.
+
+  Protokol má 2 strany: 1. strana je revize elektrické instalace, 2. strana kontrola podle NV 378/2001. Starší revize se převedou automaticky.
 - **Nová revize** převezme měřená místa z minulé revize.
 - **Protokol o kontrole stroje (PDF):** formát A4 s náhledem, který se mění při psaní.
 - **Přehled PDF:** všechny stroje firmy s poslední a příští revizí.
