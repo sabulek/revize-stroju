@@ -1,0 +1,59 @@
+# Revize strojů
+
+Webový program pro revize elektrických zařízení zemědělských strojů. Vede evidenci strojů podle firem a z revizí tvoří protokoly v PDF. Autor: Dámelektriku s.r.o.
+
+Celý program je jeden soubor `index.html`. Nic se neinstaluje, stačí ho otevřít v prohlížeči.
+
+## Co umí
+
+- **Firmy a stroje:** seznam strojů rozdělený podle firem (provozovatelů). Lze v něm hledat a u každého stroje je vidět stav: v pořádku, revize do 30 dnů, po termínu / nevyhovuje, bez revize.
+- **Údaje stroje:** evidenční číslo, název, typ, výrobce, výrobní číslo, rok výroby a umístění. Dále elektrické údaje: napájení, soustava, příkon, jmenovitý proud, jištění, třída ochrany, krytí a přívod. U každého stroje je lhůta revizí.
+- **Revize v pěti krocích:**
+  1. Podklady: číslo zprávy se vyplní samo jako `zkratka-firmy_číslo-stroje/rok`. Dále druh revize, datumy, předpisy a měřicí přístroj.
+  2. Prohlídka a zkoušky: 12 bodů podle ČSN EN 60204-1, u každého vyhovuje / nevyhovuje / netýká se.
+  3. Měření: Rpe, Riso, IΔ, tΔ, Zs, Iuz a vlastní měření. Výsledek se vyhodnotí z limitu (`≤ 0,3`, `≥ 1`). Hodnoty mimo rozsah přístroje se zadávají jako `>200`.
+  4. Závady: třída A/B/C, ustanovení normy a termín odstranění.
+  5. Posudek: automaticky nebo ručně. Příští revize se počítá podle lhůty.
+- **Nová revize** převezme měřená místa z minulé revize.
+- **Protokol PDF:** formát A4 s náhledem, který se mění při psaní.
+- **Přehled PDF:** všechny stroje firmy s poslední a příští revizí.
+- **Fotka výrobního štítku:** Claude přečte štítek a doplní údaje stroje. Funguje jen na claude.ai.
+- **Hromadné mazání:** dlouhým podržením stroje v seznamu se zapne výběr. Smazání jde 20 s vrátit.
+- **Záloha:** v okně Technik a přístroj lze uložit a načíst `.json` se všemi firmami, stroji a revizemi.
+
+## Spuštění
+
+- **Lokálně:** otevři `index.html` v prohlížeči.
+- **GitHub Pages:** v repozitáři otevři Settings → Pages, jako zdroj zvol větev `main` a složku `/` (root).
+- **Aplikace na iPhonu / iPadu:** otevři `https://sabulek.github.io/revize-stroju/` v Safari a dej **Sdílet → Přidat na plochu**. Program pak:
+  - běží přes celou obrazovku s vlastní ikonou,
+  - funguje i bez signálu (`sw.js`),
+  - ukládá PDF přes systémové sdílení (Soubory, WhatsApp, e-mail).
+
+  Data jsou v tomto režimu uložená v zařízení. Mezi zařízeními se přenášejí zálohou `.json`.
+- **claude.ai:** program běží i jako artefakt. Tam má data v cloudu pod účtem, stejná na počítači i na iPadu, a umí číst štítky z fotky.
+
+## Formát zálohy (JSON)
+
+```jsonc
+{
+  "cfg": { "technik": "Michal Sabol", "osv": "", "firma": "Dámelektriku s.r.o.", "adresa": "…", "ico": "17433061",
+           "tel": "", "misto": "…", "lhuta": 12, "prist": "METREL Eurotest XD MI 3155", "pvc": "…", "kal": "…" },
+  "firms": [ { "id": "f_…", "nazev": "…", "kod": "Agro", "adresa": "…", "ico": "…", "kontakt": "…" } ],
+  "machines": [ {
+    "id": "m_…", "firmId": "f_…", "cislo": "33", "nazev": "Šrotovník", "typ": "…", "vyrobce": "…", "vc": "…", "rok": "…",
+    "umisteni": "…", "napeti": "3×400 V / 50 Hz", "soustava": "TN-C-S", "prikon": "15 kW", "proud": "29 A",
+    "jisteni": "jistič C32/3", "trida": "I", "ip": "IP54", "privod": "…", "lhuta": 12, "pozn": "",
+    "revs": [ {
+      "id": "r_…", "cislo": "Agro_33/2026", "druh": "pravidelná", "datum": "2026-11-18", "predano": "2026-11-20",
+      "prevzal": "", "pred": ["ČSN EN 60204-1 ed. 3", "ČSN 33 1500"], "prist": "", "pvc": "", "kal": "", "popis": "…",
+      "prohl": { "dok": "V", "kry": "N", "nz": "-" },          // V vyhovuje, N nevyhovuje, - netýká se
+      "mer": [ { "id": "x…", "misto": "PE svorka → kostra", "vel": "Rpe", "jed": "Ω", "hod": "0,08", "lim": "≤ 0,3" } ],
+      "zav": [ { "id": "z…", "popis": "…", "cl": "ČSN EN 60204-1, čl. 6.2.2", "sev": "B", "termin": "do 31. 12. 2026" } ],
+      "zaver": "auto",                                          // auto | ano | ne
+      "dalsi": "",                                              // příští revize, prázdné = podle lhůty
+      "pozn": ""
+    } ]
+  } ]
+}
+```

@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revize strojů</title>
+<meta name="theme-color" content="#17301f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Revize">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: workshop tool for the field electrician – calm, exact, quick to fill on a tablet in a barn
+   IDEA: the machine's own inspection card: field-green body, harvest-yellow safety plate with the report number
+   PICTURE: the live A4 protocol itself, redrawn as you type, beside the form
+   COLOUR and TYPE: deep field green, harvest yellow accent, graphite ink on white; Barlow Condensed labels, Barlow body
+   LAYOUT: machine list left, form middle, protocol right; below 1200px the protocol is a tab; below 860px list and detail swap */
+:root{color-scheme:light dark;--bg:light-dark(#eef0ea,#121512);--panel:light-dark(#fff,#1a1e1a);--ink:light-dark(#1b1f1b,#e7eae4);--mut:light-dark(#5d665c,#9ca69a);--line:light-dark(#d9ddd4,#30372f);--acc:light-dark(#2b6a3c,#72c086);--chip:light-dark(#f2f4ef,#242a23);--stage:light-dark(#d7dcd0,#0c0f0c);--warn:light-dark(#b3261e,#ff8a80);--amb:light-dark(#9a5b00,#f0b45a);--ok:light-dark(#2e7d32,#81c784);--wheat:#e6b422}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh}
+.top{display:flex;align-items:center;gap:10px;padding:10px 16px;background:#17301f;color:#f1f4ee;border-bottom:3px solid var(--wheat)}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;font:700 22px/1 'Barlow Condensed',sans-serif}
+.brand small{display:block;font:500 13px/1.3 Barlow;color:#b7c9b9}
+.sync{font-size:13px;color:#b7c9b9;white-space:nowrap}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn:hover{filter:brightness(.97)}.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:var(--acc);border-color:transparent;color:#fff}
+.btn.del{color:var(--warn)}.btn.sm{min-height:36px;padding:0 10px;font-size:14px}
+.top .btn{background:#22402b;border-color:#3b5b43;color:#f1f4ee}.top .btn.pri{background:var(--wheat);color:#1b1f1b;border-color:transparent}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.mrow:focus-visible,.tabs button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.main{display:grid;grid-template-columns:300px minmax(0,1fr) minmax(0,560px);min-height:0}
+.side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.sideHead{padding:12px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.sideHead .row{margin:0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;font-size:12px;color:var(--mut);text-align:center}
+.kpis b{display:block;font:700 20px/1.1 'Barlow Condensed',sans-serif;color:var(--ink)}
+.kpis .bad b{color:var(--warn)}.kpis .soon b{color:var(--amb)}.kpis .ok b{color:var(--ok)}
+.list{overflow:auto;flex:1;padding:6px 8px 20px}
+.grp{font:700 15px 'Barlow Condensed',sans-serif;color:var(--mut);margin:12px 6px 4px}
+.mrow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;padding:8px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.mrow{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:pan-y}.mrow:hover{background:var(--chip)}.mrow.pk{background:color-mix(in srgb,var(--warn) 10%,transparent)}.mrow .cb{width:26px;height:26px;margin:0 auto;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:#fff;font:700 15px Barlow}.mrow.pk .cb{background:var(--warn);border-color:var(--warn)}.mrow.press{transform:scale(.98);transition:transform .45s}
+.selBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:var(--chip);border-bottom:1px solid var(--line)}.selBar span{flex:1 1 100%;font-weight:600}.selBar:empty{display:none}.mrow.on{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.mrow .no{font:700 20px/1 'Barlow Condensed',sans-serif;text-align:center;color:var(--acc)}
+.mrow b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mrow small{color:var(--mut);font-size:13px}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap;background:var(--chip);color:var(--mut)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.pill.soon{background:color-mix(in srgb,var(--amb) 16%,transparent);color:var(--amb)}.pill.bad{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
+.work{display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.tabs{display:flex;gap:6px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;align-items:center}
+.tabs button{flex:0 0 auto;min-height:40px;padding:0 16px;border:0;border-radius:20px;background:none;color:var(--mut);font:600 15px Barlow,sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+.tabs .back{display:none;align-items:center}
+.pane{overflow:auto;flex:1;padding:16px 18px 40px}
+.title{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.title h2{font:700 30px/1.05 'Barlow Condensed',sans-serif;margin:0}.title span{color:var(--mut)}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+h3{font:700 19px/1.2 'Barlow Condensed',sans-serif;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+h3 i{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font:700 14px Barlow;font-style:normal}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;min-height:44px;font:16px Barlow,sans-serif;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+textarea{padding:8px 10px;min-height:64px;resize:vertical}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.muted{color:var(--mut);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:500 14px Barlow;cursor:pointer}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.ck{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.ck:last-child{border-bottom:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:38px;min-width:46px;border:0;background:var(--chip);color:var(--mut);font:700 15px Barlow;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg .V.on{background:var(--ok);color:#fff}.seg .N.on{background:var(--warn);color:#fff}.seg .X.on{background:var(--mut);color:#fff}
+.mt{display:grid;grid-template-columns:minmax(0,2.4fr) 70px minmax(0,1fr) 56px minmax(0,1fr) 92px 40px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.mt.hd{font-size:13px;color:var(--mut);padding-top:0}
+.mt input{min-height:40px;padding:0 8px}
+.res{font-size:13px;font-weight:600;text-align:center;padding:4px 6px;border-radius:8px}
+.res.y{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}.res.n{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}.res.q{color:var(--mut)}
+.x{min-width:40px;min-height:40px;padding:0;border-radius:8px;border:1px solid var(--line);background:none;color:var(--warn);cursor:pointer;font-size:16px}
+.df{display:grid;grid-template-columns:28px minmax(0,1fr) 40px;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.df .n{font:700 20px 'Barlow Condensed';color:var(--mut);padding-top:8px}
+.verdict{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:12px;margin-top:10px;font-weight:600}
+.verdict.y{background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok)}.verdict.n{background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--warn)}
+.verdict b{font:700 22px/1.1 'Barlow Condensed',sans-serif}
+.pvw{background:var(--stage);display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+.pvHead{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.pvHead b{margin-right:auto;font:700 18px 'Barlow Condensed',sans-serif}
+.pv{overflow:auto;flex:1;padding:16px;display:grid;gap:14px;align-content:start}
+.pv svg{display:block;width:100%;height:auto;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.22);border-radius:2px}
+.inl .pv{padding:0}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--mut);background:var(--panel)}
+.hist li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.hist li span{flex:1 1 200px}
+.hist{list-style:none;margin:0;padding:0}
+.scan{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-color:var(--wheat)}.scan>div{flex:1 1 240px}.ocr{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}.ocr input[type=checkbox]{width:22px;min-height:22px;height:22px;margin-top:22px}.ocr small{color:var(--mut)}.ocrImg{max-width:100%;max-height:220px;border-radius:10px;display:block;margin:6px auto 10px}
+.demo{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--wheat) 22%,var(--panel));display:flex;gap:10px;flex-wrap:wrap;align-items:center}.demo span{flex:1 1 220px}
+.dlg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}.dlg[hidden]{display:none}
+.dlgBox{background:var(--panel);color:var(--ink);border-radius:16px;padding:18px;width:min(560px,100%);max-height:90dvh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b1f1b;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw}
+.toast.show{opacity:1}
+@media(max-width:1200px){.main{grid-template-columns:280px minmax(0,1fr)}.pvw{display:none}}
+@media(min-width:1201px){.tabs [data-tab=pv]{display:none}}
+@media(max-width:860px){
+ .main{grid-template-columns:1fr}.app:not(.det) .work{display:none}.app.det .side{display:none}
+ .tabs .back{display:inline-flex}.side{border-right:0}
+ .mt{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 56px;row-gap:6px}.mt.hd{display:none}.mt .w{grid-column:1/-1}
+ .g3{grid-template-columns:repeat(2,minmax(0,1fr))}.sync{display:none}
+}
+@media(max-width:560px){.g2,.g3{grid-template-columns:1fr}.top{padding:8px 10px;gap:6px}.brand small{display:none}.top .btn{padding:0 10px}.hide-s{display:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style></head><body>
+<div class="app" id="app">
+ <header class="top">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12.5" fill="none" stroke="#e6b422" stroke-width="2.4"/><path d="M16.5 5.5 9 16.5h5.5l-1.8 8.3 8-11.3h-5.6z" fill="#e6b422"/></svg><div>Revize strojů<small>Elektrická zařízení zemědělských strojů</small></div></div>
+  <span class="sync" id="sync">Ukládám v prohlížeči</span>
+  <button class="btn" id="bCfg">Technik<span class="hide-s"> a přístroj</span></button>
+  <button class="btn pri" id="bPdf">Protokol PDF</button>
+ </header>
+ <div class="main">
+  <aside class="side">
+   <div class="sideHead">
+    <div class="row"><select id="fSel" aria-label="Firma" style="flex:1 1 140px"></select><button class="btn sm" id="bFirm">Firma</button><button class="btn sm" id="bFirmNew" aria-label="Nová firma">＋</button></div>
+    <input id="q" placeholder="Hledat stroj, číslo, umístění…" aria-label="Hledat stroj">
+    <div class="kpis" id="kpis"></div>
+    <div class="row"><button class="btn pri" id="bNewM" style="flex:1">＋ Nový stroj</button><button class="btn" id="bOver">Přehled PDF</button><button class="btn" id="bSelM" title="Vybrat stroje ke smazání">Vybrat</button></div>
+   </div>
+   <div class="selBar" id="selBar"></div><div class="list" id="list"></div>
+  </aside>
+  <section class="work"><nav class="tabs" id="tabs"></nav><div class="pane" id="pane"></div></section>
+  <section class="pvw"><div class="pvHead"><b>Náhled protokolu</b><button class="btn sm pri" data-act="pdf">Stáhnout PDF</button></div><div class="pv" id="pv"></div></section>
+ </div>
+</div>
+<datalist id="dlZav"><option>Poškozená izolace přívodního kabelu</option><option>Chybí kryt svorkovnice motoru</option><option>Nefunkční tlačítko nouzového zastavení</option><option>Hlavní vypínač není označen ani uzamykatelný</option><option>Uvolněný ochranný vodič na kostře stroje</option><option>Poškozená vývodka, kabel vytržen z vývodky</option><option>Chybí výstražná tabulka „Pozor, elektrické zařízení“</option><option>Nevyhovující krytí rozvaděče stroje (prasklé dvířka)</option></datalist>
+<input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<div class="dlg" id="dlg" hidden><div class="dlgBox" role="dialog" aria-modal="true" id="dlgBox"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const isoOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>isoOf(new Date());
+const pd=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const fd=s=>{const d=pd(s);return d?d.getDate()+'. '+(d.getMonth()+1)+'. '+d.getFullYear():''};
+const addM=(s,n)=>{const d=pd(s);if(!d)return'';const x=new Date(d.getFullYear(),d.getMonth()+(+n||12),d.getDate());if(x.getDate()!==d.getDate())x.setDate(0);return isoOf(x)};
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const num=v=>parseFloat(String(v??'').replace(/^[\s<>≤≥=~]+/,'').replace(',','.'));
+const slug=s=>String(s||'protokol').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'protokol';
+let ttm;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(ttm);ttm=setTimeout(()=>t.classList.remove('show'),2600)}
+
+/* ---------- katalogy ---------- */
+const CK=[['dok','Dokumentace stroje a návod k obsluze k dispozici'],['zn','Výrobní štítek, označení a výstražné značky'],['pri','Přívodní kabel, vývodka a vidlice bez poškození'],['kry','Kryty živých částí a svorkovnic motorů'],['roz','Rozvaděč / ovládací skříň stroje – stav, upevnění, krytí'],['pe','Ochranný vodič a ochranné pospojení připojeny'],['ovl','Ovládače, spínače a signalizace – funkce a označení'],['nz','Nouzové zastavení – funkce a reset (ČSN EN 60204-1, čl. 10.7)'],['sam','Ochrana proti samovolnému rozběhu (čl. 7.5)'],['hv','Hlavní odpojovač – označený, uzamykatelný (čl. 5.3)'],['blk','Ochranné kryty a blokování pohyblivých částí'],['fz','Funkční zkouška stroje']];
+const PRED=['ČSN EN 60204-1 ed. 3','ČSN 33 1500','ČSN 33 2000-6 ed. 2','ČSN 33 2000-4-41 ed. 3','ČSN 33 2000-5-54 ed. 3','ČSN 33 1600 ed. 2','ČSN EN ISO 4254-1','NV 378/2001 Sb.'];
+const MP={rpe:['PE svorka → kostra stroje','Rpe','Ω','≤ 0,3'],riso:['L1, L2, L3 + N proti PE','Riso','MΩ','≥ 1'],idn:['Proudový chránič – vybavovací proud','IΔ','mA','≤ 30'],tdn:['Proudový chránič – vybavovací doba','tΔ','ms','≤ 300'],zs:['Impedance smyčky na svorkách stroje','Zs','Ω','≤ '],iuz:['Unikající proud','Iuz','mA','≤ 3,5']};
+const SEV={A:['A','bezprostředně ohrožuje – stroj odstavit','#b3261e'],B:['B','odstranit v uvedeném termínu','#c07a00'],C:['C','doporučení','#7b837a']};
+const DRUH=['pravidelná','výchozí','mimořádná'];
+
+/* ---------- data ---------- */
+const KEY='agro-revize-v1';
+const cfg0=()=>({technik:'Michal Sabol',osv:'',firma:'Dámelektriku s.r.o.',adresa:'Černá u Bohdanče 186, 533 41 Černá u Bohdanče',ico:'17433061',tel:'',prist:'METREL Eurotest XD MI 3155',pvc:'25210697',kal:'18. 8. 2025',misto:'Černá u Bohdanče',lhuta:12});
+let D=null;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+function demo(){const f={id:'f_demo',nazev:'Zemědělské družstvo Ukázka',kod:'ZDU',adresa:'Polní 12, 530 02 Pardubice',ico:'',kontakt:'vedoucí střediska'};
+ const M=(cislo,nazev,typ,vyr,um,extra)=>Object.assign({id:'m_demo'+cislo,firmId:f.id,cislo:String(cislo),nazev,typ,vyrobce:vyr,vc:'',rok:'',umisteni:um,napeti:'3×400 V / 50 Hz',soustava:'TN-C-S',prikon:'',proud:'',jisteni:'',trida:'I',ip:'IP54',privod:'',lhuta:12,pozn:'',revs:[]},extra);
+ const m1=M(33,'Šrotovník kladívkový','ŠK 15','',"Posklizňová linka – šrotovna",{vc:'1187',rok:'2009',prikon:'15 kW',proud:'29 A',jisteni:'jistič C32/3',privod:'pevný, CYKY-J 5×6'});
+ m1.revs.push({id:'r_demo1',cislo:'ZDU_33/2026',druh:'pravidelná',datum:'2026-11-18',predano:'2026-11-20',prevzal:'',pred:PRED.slice(0,4),prist:'',pvc:'',kal:'',popis:'Prohlídka, měření a funkční zkouška elektrického zařízení stroje včetně ovládací skříně a motoru pohonu.',prohl:Object.fromEntries(CK.map(([k])=>[k,k==='kry'?'N':'V'])),
+  mer:[['PE svorka → kostra stroje','Rpe','Ω','0,08','≤ 0,3'],['PE svorka → kryt motoru M1','Rpe','Ω','0,12','≤ 0,3'],['L1, L2, L3 proti PE','Riso','MΩ','>200','≥ 1'],['Ovládací obvod 230 V proti PE','Riso','MΩ','48','≥ 1']].map(x=>({id:uid('x'),misto:x[0],vel:x[1],jed:x[2],hod:x[3],lim:x[4]})),
+  zav:[{id:uid('z'),popis:'Chybí kryt svorkovnice motoru M1 pohonu kladiv',cl:'ČSN EN 60204-1, čl. 6.2.2',sev:'B',termin:'do 31. 12. 2026'}],zaver:'auto',dalsi:'',pozn:''});
+ const m2=M(34,'Dopravník šnekový','DŠ 200','','Posklizňová linka – zásobník',{prikon:'4 kW',jisteni:'jistič C16/3',privod:'pohyblivý, H07RN-F 5G2,5'});
+ const m3=M(35,'Ventilátor dosoušení','RV 8','','Sklad obilí',{prikon:'7,5 kW',jisteni:'motorový spouštěč 14–18 A'});
+ m3.revs.push({id:'r_demo3',cislo:'ZDU_35/2025',druh:'pravidelná',datum:'2025-12-10',predano:'2025-12-10',prevzal:'',pred:PRED.slice(0,3),prist:'',pvc:'',kal:'',popis:'',prohl:Object.fromEntries(CK.map(([k])=>[k,'V'])),mer:[{id:uid('x'),misto:'PE svorka → kostra ventilátoru',vel:'Rpe',jed:'Ω',hod:'0,05',lim:'≤ 0,3'},{id:uid('x'),misto:'L1, L2, L3 proti PE',vel:'Riso',jed:'MΩ',hod:'>200',lim:'≥ 1'}],zav:[],zaver:'auto',dalsi:'',pozn:''});
+ return{v:1,demo:true,cfg:cfg0(),firms:[f],machines:[m1,m2,m3],del:[]}}
+if(!D||!Array.isArray(D.machines))D=demo();
+D.cfg=Object.assign(cfg0(),D.cfg||{});D.del=D.del||[];
+const ui={firm:'',mid:null,rid:null,tab:'rev',q:'',det:false};
+try{Object.assign(ui,JSON.parse(localStorage.getItem(KEY+'-ui'))||{});ui.det=false}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(D));localStorage.setItem(KEY+'-ui',JSON.stringify({firm:ui.firm,mid:ui.mid,tab:ui.tab}))}catch(e){}};
+const firmOf=m=>D.firms.find(f=>f.id===(m&&m.firmId))||{nazev:'',kod:''};
+const mach=()=>D.machines.find(m=>m.id===ui.mid)||null;
+const byDate=(a,b)=>String(b.datum||'').localeCompare(String(a.datum||''));
+const lastRev=m=>[...(m.revs||[])].sort(byDate)[0]||null;
+const curRev=m=>m&&((m.revs||[]).find(r=>r.id===ui.rid)||lastRev(m));
+const nextOf=(m,r)=>r&&(r.dalsi||addM(r.datum,m.lhuta||D.cfg.lhuta||12));
+function meas(x){const v=String(x.hod||'').trim(),l=String(x.lim||'').trim().match(/^(≤|<=|<|≥|>=|>)?\s*([\d.,]+)/);if(!v||!l)return null;const n=num(v),L=num(l[2]);if(isNaN(n)||isNaN(L))return null;
+ const ge=/[≥>]/.test(l[1]||'');if(/^>/.test(v))return ge?n>=L:false;if(/^</.test(v))return ge?false:n<=L;return ge?n>=L:n<=L}
+function evalRev(r){const anyN=CK.some(([k])=>(r.prohl||{})[k]==='N')&&!(r.zav||[]).some(z=>z.popis),mb=(r.mer||[]).some(x=>meas(x)===false),zA=(r.zav||[]).some(z=>z.sev==='A'),auto=!anyN&&!mb&&!zA;
+ return{auto,ok:r.zaver==='ano'?true:r.zaver==='ne'?false:auto,anyN,mb,zA}}
+function stat(m){const r=lastRev(m);if(!r)return{k:'',t:'Bez revize'};const nx=nextOf(m,r),dd=(pd(nx)-pd(today()))/864e5;
+ if(!evalRev(r).ok)return{k:'bad',t:'Nevyhovuje',nx};if(dd<0)return{k:'bad',t:'Po termínu',nx};if(dd<=30)return{k:'soon',t:'Do '+fd(nx),nx};return{k:'ok',t:'Do '+fd(nx),nx}}
+
+/* ---------- ukládání: prohlížeč + účet claude.ai ---------- */
+let COL=null,syncState='local',dirty=new Set(),flushT=null,loaded=false;
+function setSync(s){syncState=s;$('sync').textContent={local:'Ukládám jen v tomto prohlížeči',busy:'Ukládám…',ok:'Uloženo v účtu ✓',err:'Uložení do účtu selhalo – data jsou v prohlížeči'}[s]}
+function touch(o){if(o)o.updated=new Date().toISOString();if(D.demo){D.demo=false;D.firms.forEach(f=>dirty.add(f.id));D.machines.forEach(m=>dirty.add(m.id));dirty.add('cfg')}if(o)dirty.add(o.id||'cfg');saveLocal();if(COL){clearTimeout(flushT);flushT=setTimeout(flush,1200)}}
+async function flush(){if(!COL||!dirty.size)return;setSync('busy');const ids=[...dirty];dirty.clear();
+ try{for(const id of ids){const o=id==='cfg'?D.cfg:D.firms.find(f=>f.id===id)||D.machines.find(m=>m.id===id);
+  if(o)await COL.doc(id).set({t:id==='cfg'?'cfg':id[0],updated:o.updated||new Date().toISOString(),json:JSON.stringify(o)});else await COL.doc(id).delete()}setSync('ok')}
+ catch(e){ids.forEach(i=>dirty.add(i));setSync('err')}}
+function applyRemote(docs){let ch=false;const seen=new Set();
+ if(D.demo&&docs.some(d=>/^[fm]_/.test(d.id))){D.demo=false;D.firms=[];D.machines=[];ui.mid=null;ui.firm='';ch=true}
+ for(const d of docs){const id=d.id,v=d.data()||{};seen.add(id);let o;try{o=JSON.parse(v.json)}catch(e){continue}if(D.del.includes(id))continue;
+  if(id==='cfg'){if(String(v.updated||'')>String(D.cfg.updated||'')){D.cfg=Object.assign(cfg0(),o);ch=true}else if(String(v.updated||'')<String(D.cfg.updated||''))dirty.add('cfg');continue}
+  const arr=id.startsWith('f_')?D.firms:id.startsWith('m_')?D.machines:null;if(!arr)continue;const i=arr.findIndex(x=>x.id===id);
+  if(i<0){arr.push(o);ch=true}else if(String(v.updated||'')>String(arr[i].updated||'')){arr[i]=o;ch=true}else if(String(v.updated||'')<String(arr[i].updated||''))dirty.add(id)}
+ if(!loaded){loaded=true;if(!D.demo){D.firms.forEach(f=>{if(!seen.has(f.id))dirty.add(f.id)});D.machines.forEach(m=>{if(!seen.has(m.id))dirty.add(m.id)});D.del.forEach(id=>{if(seen.has(id))dirty.add(id)})}}
+ if(ch){if(!mach())ui.mid=(visible()[0]||{}).id||null;saveLocal();const a=document.activeElement;if(a&&a.closest&&a.closest('#pane')&&a.matches('input,textarea'))softRender();else renderAll()}
+ if(dirty.size)flush()}
+(async()=>{try{const C=window.claude;if(!C||typeof C.use!=='function')return;const db=await C.use('db'),u=await C.use('user');if(!db||!u)return;const id=await u.id();if(!id)return;
+ COL=db.collection('data/users/'+id);setSync('busy');const tm=setTimeout(()=>{if(!loaded)setSync('err')},10000);
+ COL.onSnapshot(sn=>{clearTimeout(tm);applyRemote(sn.docs);if(!dirty.size)setSync('ok')},()=>{clearTimeout(tm);setSync('err')})}catch(e){setSync('local')}})();
+
+/* ---------- protokol (SVG A4, mm) ---------- */
+const G='#1e4a2c',Y='#e6b422',MU='#5f675e',LN='#cfd5c9',SOFT='#f1f4ee';
+const T=(x,y,t,fs,o='')=>`<text x="${x}" y="${y}" font-size="${fs}" font-family="Arial,Helvetica,sans-serif" ${o}>${esc(t)}</text>`;
+const cut=(t,n)=>{t=String(t||'');return t.length>n?t.slice(0,n-1)+'…':t};
+const wrap=(t,n)=>{const out=[];String(t||'').split('\n').forEach(par=>{let l='';for(const w of par.split(' ')){if((l+' '+w).trim().length>n&&l){out.push(l);l=w}else l=(l+' '+w).trim()}out.push(l)});return out.filter((x,i,a)=>x||a.length===1)};
+const mark=(x,y,v)=>v==='V'?`<circle cx="${x}" cy="${y}" r="1.9" fill="#2e7d32"/><path d="M${x-.95} ${y}l.7.75 1.3-1.5" stroke="#fff" stroke-width=".55" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:v==='N'?`<circle cx="${x}" cy="${y}" r="1.9" fill="#b3261e"/><path d="M${x-.8} ${y-.8}l1.6 1.6M${x+.8} ${y-.8}l-1.6 1.6" stroke="#fff" stroke-width=".55" stroke-linecap="round"/>`:`<circle cx="${x}" cy="${y}" r="1.9" fill="#c9cec5"/><path d="M${x-.8} ${y}h1.6" stroke="#fff" stroke-width=".55" stroke-linecap="round"/>`;
+const SVG0='<svg xmlns="http://www.w3.org/2000/svg" width="2480" height="3508" viewBox="0 0 210 297"><rect width="210" height="297" fill="#fff"/>';
+function finish(pages,foot){const n=pages.length;return pages.map((p,i)=>SVG0+p+`<path d="M14 284H196" stroke="${LN}" stroke-width=".3"/>`+T(14,289,cut(foot,135),2.3,`fill="${MU}"`)+T(196,289,`List ${i+1} / ${n}`,2.3,`fill="${MU}" text-anchor="end"`)+'</svg>')}
+function protoPages(m,r){const f=firmOf(m),c=D.cfg,E=evalRev(r),pages=[];let s='',y=0;
+ const first=()=>{s=`<rect width="210" height="36" fill="${G}"/><rect y="36" width="210" height="1.6" fill="${Y}"/><circle cx="20.5" cy="16" r="6.4" fill="none" stroke="${Y}" stroke-width="1.1"/><path d="M21.6 11.2 17.6 17h3l-1 4.6 4.3-6.1h-3z" fill="${Y}"/>`+
+  T(31,12.6,'ZPRÁVA O REVIZI',2.7,'fill="#bcd3bf" font-weight="700"')+T(31,21.6,'Elektrické zařízení stroje',6.6,'fill="#fff" font-weight="700"')+T(31,28.6,`${r.druh||'pravidelná'} revize · ${fd(r.datum)||'datum neuvedeno'}`,3.2,'fill="#dfe9df"')+
+  `<rect x="146" y="8" width="50" height="21" rx="2" fill="${Y}"/>`+T(150,14,'Číslo zprávy',2.4,'fill="#4a3d10"')+T(150,23.6,cut(r.cislo||'—',17),5.2,'font-weight="700" fill="#1b1f1b"');y=45};
+ const cont=()=>{s=`<rect width="210" height="14" fill="${G}"/><rect y="14" width="210" height="1" fill="${Y}"/>`+T(14,9.4,cut(`Zpráva o revizi č. ${r.cislo||''} – ${m.nazev||''}`,80),3.2,'fill="#fff" font-weight="700"')+T(196,9.4,'pokračování',2.6,'fill="#cfe0cf" text-anchor="end"');y=25};
+ const need=h=>{if(y+h>278){pages.push(s);cont()}};
+ const sec=(n,t)=>{need(16);s+=`<circle cx="16.4" cy="${y-1.2}" r="2.7" fill="${G}"/>`+T(16.4,y,String(n),2.9,'fill="#fff" font-weight="700" text-anchor="middle"')+T(21.4,y,t,4,`font-weight="700" fill="${G}"`)+`<path d="M${23+t.length*2.05} ${y-1.3}H196" stroke="${LN}" stroke-width=".3"/>`;y+=6.5};
+ first();
+ // karty
+ const cards=[['Provozovatel',[['Název',f.nazev],['Adresa',f.adresa],['IČO',f.ico],['Kontakt',f.kontakt]]],['Stroj',[['Název',[m.cislo?'č. '+m.cislo:'',m.nazev].filter(Boolean).join(' – ')],['Typ / výrobce',[m.typ,m.vyrobce].filter(Boolean).join(' · ')],['Výrobní číslo / rok výroby',[m.vc,m.rok].filter(Boolean).join(' / ')],['Umístění',m.umisteni]]],['Revizi provedl',[['Revizní technik',c.technik],['Ev. č. osvědčení',c.osv],['Firma',c.firma],['Telefon',c.tel]]]];
+ const cw=58,lay=cards.map(([t,kv])=>kv.map(([k,v])=>[k,wrap(v||'–',33).slice(0,3)])),hh=Math.max(...lay.map(kv=>8+kv.reduce((a,[k,ls])=>a+4.6+ls.length*3.6,0)));
+ cards.forEach(([t],i)=>{const x=14+i*(cw+4);let yy=y+5.6;s+=`<rect x="${x}" y="${y}" width="${cw}" height="${hh}" rx="2" fill="${SOFT}"/><rect x="${x}" y="${y}" width="${cw}" height="1.1" fill="${i===1?Y:G}"/>`+T(x+3.4,yy,t,2.9,`font-weight="700" fill="${G}"`);yy+=5;
+  lay[i].forEach(([k,ls])=>{s+=T(x+3.4,yy,k,2.2,`fill="${MU}"`);yy+=3.6;ls.forEach(l=>{s+=T(x+3.4,yy,l,3,'font-weight="700"');yy+=3.6});yy+=1})});y+=hh+6;
+ // technické údaje
+ const cells=[['Napájení',m.napeti],['Soustava',m.soustava],['Příkon',m.prikon],['Jmenovitý proud',m.proud],['Jištění',m.jisteni],['Třída ochrany',m.trida],['Krytí',m.ip],['Přívod',m.privod]],cwid=182/4;
+ cells.forEach(([k,v],i)=>{const x=14+(i%4)*cwid,yy=y+Math.floor(i/4)*10.5;s+=`<rect x="${x}" y="${yy}" width="${cwid}" height="10.5" fill="none" stroke="${LN}" stroke-width=".3"/>`+T(x+2.4,yy+3.6,k,2.2,`fill="${MU}"`)+T(x+2.4,yy+8.2,cut(v||'–',26),2.9,'font-weight="700"')});y+=21+7;
+ // podklady
+ sec(1,'Podklady revize');const kv=(k,v,n=98)=>{const ls=wrap(v||'–',n);need(ls.length*4+1.6);s+=T(16,y,k,2.5,`fill="${MU}"`);ls.forEach(l=>{s+=T(56,y,l,2.9);y+=4});y+=1.4};
+ kv('Předpisy a normy',(r.pred||[]).join(' · '));kv('Měřicí přístroj',[r.prist||c.prist,(r.pvc||c.pvc)?'v. č. '+(r.pvc||c.pvc):'',(r.kal||c.kal)?'kalibrace '+(r.kal||c.kal):''].filter(Boolean).join(', '));if(r.popis)kv('Rozsah revize',r.popis);y+=4;
+ // prohlídka
+ sec(2,'Prohlídka a zkoušky');const half=Math.ceil(CK.length/2);need(half*5.6+8);
+ CK.forEach(([k,t],i)=>{const col=i<half?0:1,yy=y+(i%half)*5.6,x=16+col*92;s+=mark(x+1.9,yy-1,(r.prohl||{})[k]||'V')+T(x+5.4,yy,cut(t,54),2.75)});y+=half*5.6+1;
+ s+=mark(17.9,y-1,'V')+T(21.4,y,'vyhovuje',2.3,`fill="${MU}"`)+mark(41.9,y-1,'N')+T(45.4,y,'nevyhovuje',2.3,`fill="${MU}"`)+mark(68.9,y-1,'-')+T(72.4,y,'netýká se',2.3,`fill="${MU}"`);y+=9;
+ // měření
+ sec(3,'Měření');const mer=(r.mer||[]).filter(x=>x.misto||x.hod);
+ if(!mer.length){s+=T(16,y,'Měření nebylo provedeno.',2.9,`fill="${MU}"`);y+=8}else{
+  const hdr=()=>{s+=`<rect x="14" y="${y-4}" width="182" height="6" fill="${SOFT}"/>`+T(16,y,'Měřené místo',2.5,`font-weight="700" fill="${MU}"`)+T(110,y,'Veličina',2.5,`font-weight="700" fill="${MU}"`)+T(146,y,'Naměřeno',2.5,`font-weight="700" fill="${MU}" text-anchor="end"`)+T(152,y,'Limit',2.5,`font-weight="700" fill="${MU}"`)+T(196,y,'Výsledek',2.5,`font-weight="700" fill="${MU}" text-anchor="end"`);y+=6};
+  need(14);hdr();mer.forEach((x,i)=>{if(y+6>278){need(99);hdr()}const ok=meas(x);if(i%2)s+=`<rect x="14" y="${y-4}" width="182" height="6" fill="#fafbf8"/>`;
+   s+=T(16,y,cut(x.misto,62),2.8)+T(110,y,x.vel,2.8,'font-weight="700"')+T(146,y,`${String(x.hod||'').replace('.',',')} ${x.jed||''}`,2.9,'font-weight="700" text-anchor="end"')+T(152,y,`${x.lim||''} ${x.jed||''}`,2.7,`fill="${MU}"`)+(ok===null?T(196,y,'–',2.7,`fill="${MU}" text-anchor="end"`):mark(178.5,y-1,ok?'V':'N')+T(196,y,ok?'vyhovuje':'nevyhovuje',2.6,`fill="${ok?'#2e7d32':'#b3261e'}" font-weight="700" text-anchor="end"`));y+=6});y+=5}
+ // závady
+ sec(4,'Zjištěné závady');const zv=(r.zav||[]).filter(z=>z.popis);
+ if(!zv.length){need(10);s+=`<rect x="14" y="${y-4.4}" width="182" height="7.4" rx="1.6" fill="#e9f3ea"/>`+mark(18.4,y-.7,'V')+T(22.4,y+.3,'Při revizi nebyly zjištěny závady.',3,'font-weight="700" fill="#2e7d32"');y+=11}else{
+  const hdr=()=>{s+=`<rect x="14" y="${y-4}" width="182" height="6" fill="${SOFT}"/>`+T(16,y,'Č.',2.5,`font-weight="700" fill="${MU}"`)+T(24,y,'Popis závady',2.5,`font-weight="700" fill="${MU}"`)+T(124,y,'Ustanovení',2.5,`font-weight="700" fill="${MU}"`)+T(160,y,'Třída',2.5,`font-weight="700" fill="${MU}"`)+T(196,y,'Termín',2.5,`font-weight="700" fill="${MU}" text-anchor="end"`);y+=6};
+  need(16);hdr();zv.forEach((z,i)=>{const ls=wrap(z.popis,58),cl=wrap(z.cl||'',20).slice(0,3),h=Math.max(ls.length,cl.length)*3.9+2.2;if(y+h>278){need(99);hdr()}const S=SEV[z.sev]||SEV.B;
+   s+=T(16,y,(i+1)+'.',2.9,'font-weight="700"');ls.forEach((l,k)=>s+=T(24,y+k*3.9,l,2.9));cl.forEach((l,k)=>s+=T(124,y+k*3.9,l,2.6,`fill="${MU}"`));
+   s+=`<rect x="160" y="${y-3}" width="7" height="4.2" rx="1" fill="${S[2]}"/>`+T(163.5,y,S[0],2.8,'font-weight="700" fill="#fff" text-anchor="middle"')+T(196,y,cut(z.termin,16),2.7,'text-anchor="end"');
+   y+=h;s+=`<path d="M14 ${y-3.6}H196" stroke="${LN}" stroke-width=".2"/>`});
+  need(6);s+=T(16,y,'Třída závady: A – '+SEV.A[1]+' · B – '+SEV.B[1]+' · C – '+SEV.C[1],2.3,`fill="${MU}"`);y+=8}
+ // posudek
+ const nx=nextOf(m,r),pz=wrap(r.pozn,62),bh=31+pz.length*3.8;need(bh+40);const oc=E.ok?'#2e7d32':'#b3261e';
+ s+=`<rect x="14" y="${y}" width="182" height="${bh}" rx="2.4" fill="${E.ok?'#eaf4ec':'#fbeceb'}"/><rect x="14" y="${y}" width="3" height="${bh}" rx="1" fill="${oc}"/><path d="M140 ${y+5}V${y+bh-5}" stroke="${E.ok?'#c6dcc9':'#efc9c6'}" stroke-width=".4"/>`+
+  T(22,y+7,'Celkový posudek',2.8,`font-weight="700" fill="${MU}"`)+T(22,y+15.6,E.ok?'Elektrické zařízení stroje JE schopné':'Elektrické zařízení stroje NENÍ schopné',4.8,`font-weight="700" fill="${oc}"`)+T(22,y+22.4,'bezpečného provozu.',4.8,`font-weight="700" fill="${oc}"`);
+ pz.forEach((l,k)=>s+=T(22,y+29+k*3.8,l,2.8));
+ s+=T(146,y+7,'Příští revize',2.8,`font-weight="700" fill="${MU}"`)+T(146,y+17,fd(nx)||'–',6,'font-weight="700"')+T(146,y+23,r.dalsi?'stanoveno technikem':`lhůta ${m.lhuta||c.lhuta||12} měsíců`,2.5,`fill="${MU}"`);y+=bh+12;
+ // podpisy
+ [['Revizi provedl',c.technik,'Datum: '+(fd(r.datum)||'')],['Zprávu převzal za provozovatele',r.prevzal||'',`Datum předání: ${fd(r.predano)||''}`]].forEach(([a,b,d],i)=>{const x=14+i*96;s+=T(x,y,a,2.6,`fill="${MU}"`)+T(x,y+5,b||' ',3.4,'font-weight="700"')+T(x,y+10,d,2.7)+`<path d="M${x} ${y+22}H${x+80}" stroke="#222" stroke-width=".3"/>`+T(x,y+25.6,'podpis'+(i?'':' a razítko'),2.3,`fill="${MU}"`)});
+ pages.push(s);return finish(pages,`${c.firma} · ${c.adresa}${c.ico?' · IČO '+c.ico:''} · ${c.misto?'místo vystavení '+c.misto:''}`)}
+function overPages(fid){const f=D.firms.find(x=>x.id===fid),ms=D.machines.filter(m=>m.firmId===fid).sort((a,b)=>String(a.cislo).localeCompare(String(b.cislo),'cs',{numeric:true})),pages=[];let s,y;
+ const head=()=>{s=`<rect width="210" height="30" fill="${G}"/><rect y="30" width="210" height="1.4" fill="${Y}"/>`+T(14,12,'PŘEHLED REVIZÍ STROJŮ',2.7,'fill="#bcd3bf" font-weight="700"')+T(14,21.5,cut(f.nazev,48),6,'fill="#fff" font-weight="700"')+T(196,21.5,'stav k '+fd(today()),3,'fill="#dfe9df" text-anchor="end"');y=42;
+  s+=`<rect x="14" y="${y-4}" width="182" height="6" fill="${SOFT}"/>`;[['Č.',16],['Stroj',26],['Umístění',84],['Poslední revize',128],['Posudek',152],['Příští revize',196,'end']].forEach(([t,x,a])=>s+=T(x,y,t,2.5,`font-weight="700" fill="${MU}"${a?' text-anchor="end"':''}`));y+=7};
+ head();ms.forEach((m,i)=>{if(y>274){pages.push(s);head()}const r=lastRev(m),st=stat(m),ok=r&&evalRev(r).ok;
+  if(i%2)s+=`<rect x="14" y="${y-4.3}" width="182" height="7" fill="#fafbf8"/>`;s+=T(16,y,m.cislo,3,'font-weight="700"')+T(26,y,cut(m.nazev,32),2.9,'font-weight="700"')+T(26,y+2.6,cut([m.typ,m.vyrobce].filter(Boolean).join(' · '),40),2.1,`fill="${MU}"`)+T(84,y,cut(m.umisteni,26),2.7)+T(128,y,r?fd(r.datum):'–',2.8)+
+   (r?mark(153.9,y-1,ok?'V':'N')+T(157,y,ok?'schopen':'neschopen',2.6,`fill="${ok?'#2e7d32':'#b3261e'}" font-weight="700"`):T(152,y,'bez revize',2.6,`fill="${MU}"`))+T(196,y,r?fd(st.nx):'–',2.9,`font-weight="700" text-anchor="end" fill="${st.k==='bad'?'#b3261e':st.k==='soon'?'#9a5b00':'#1b1f1b'}"`);y+=7});
+ pages.push(s);return finish(pages,`${D.cfg.firma} · ${D.cfg.technik} · přehled ${ms.length} strojů`)}
+
+/* ---------- PDF ---------- */
+async function raster(svg){const img=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));try{await new Promise((ok,ko)=>{img.onload=ok;img.onerror=ko;img.src=url});const c=document.createElement('canvas');c.width=2480;c.height=3508;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+ const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));return{jpg:new Uint8Array(await b.arrayBuffer()),w:c.width,h:c.height}}finally{URL.revokeObjectURL(url)}}
+function makePdf(pgs){const enc=new TextEncoder(),parts=[],off=[];let len=0;const put=b=>{if(typeof b==='string')b=enc.encode(b);parts.push(b);len+=b.length};
+ const N=2+pgs.length*3;put('%PDF-1.4\n');const obj=(id,body)=>{off[id]=len;put(id+' 0 obj\n'+body+'\nendobj\n')};
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Kids [${pgs.map((_,i)=>(3+i*3)+' 0 R').join(' ')}] /Count ${pgs.length} >>`);
+ pgs.forEach((p,i)=>{const pg=3+i*3,ct=pg+1,im=pg+2,cs='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+  obj(pg,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`);obj(ct,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+  off[im]=len;put(`${im} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`);put(p.jpg);put('\nendstream\nendobj\n')});
+ const xr=len;put(`xref\n0 ${N+1}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${N+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
+let dlP=null;const getDl=()=>dlP||(dlP=(window.claude&&typeof window.claude.use==='function')?window.claude.use('downloads').catch(()=>null):Promise.resolve(null));
+async function saveFile(fn,blob){const dl=await getDl();if(dl){try{await dl.save({filename:fn,data:blob});toast('Uloženo: '+fn)}catch(e){toast(e&&e.code==='declined'?'Uložení zrušeno':'Soubor se nepodařilo uložit')}return}
+ try{const file=new File([blob],fn,{type:blob.type||'application/octet-stream'});if(navigator.canShare&&matchMedia('(display-mode: standalone)').matches&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:fn});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Staženo: '+fn)}catch(e){toast('Soubor se nepodařilo uložit')}}
+async function pdfOf(svgs,fn){toast('Připravuji PDF…');try{const pg=[];for(const s of svgs)pg.push(await raster(s));await saveFile(fn,makePdf(pg))}catch(e){toast('Export PDF se nepodařil')}}
+function exportProto(){const m=mach(),r=curRev(m);if(!r){toast('Stroj zatím nemá revizi');return}pdfOf(protoPages(m,r),slug('revize '+(r.cislo||m.nazev))+'.pdf')}
+
+/* ---------- vykreslení ---------- */
+const list=$('list'),pane=$('pane');
+function renderFirms(){$('fSel').innerHTML=`<option value="">Všechny firmy</option>`+D.firms.map(f=>`<option value="${esc(f.id)}"${f.id===ui.firm?' selected':''}>${esc(f.nazev||'Bez názvu')}</option>`).join('');$('bFirm').disabled=!ui.firm;$('bOver').disabled=!ui.firm}
+function visible(){const q=ui.q.trim().toLowerCase();return D.machines.filter(m=>(!ui.firm||m.firmId===ui.firm)&&(!q||[m.cislo,m.nazev,m.typ,m.umisteni,m.vyrobce,firmOf(m).nazev].join(' ').toLowerCase().includes(q)))}
+function renderList(){const ms=visible(),cnt={ok:0,soon:0,bad:0,'':0};ms.forEach(m=>cnt[stat(m).k]++);
+ $('kpis').innerHTML=`<div class="ok"><b>${cnt.ok}</b>v pořádku</div><div class="soon"><b>${cnt.soon}</b>do 30 dnů</div><div class="bad"><b>${cnt.bad}</b>řešit</div><div><b>${cnt['']}</b>bez revize</div>`;
+ const groups=ui.firm?[[ui.firm,ms]]:D.firms.map(f=>[f.id,ms.filter(m=>m.firmId===f.id)]).filter(g=>g[1].length);
+ renderSel();list.innerHTML=ms.length?groups.map(([fid,g])=>(ui.firm?'':`<div class="grp">${esc(firmOf({firmId:fid}).nazev)}</div>`)+g.sort((a,b)=>String(a.cislo).localeCompare(String(b.cislo),'cs',{numeric:true})).map(m=>{const st=stat(m);const pk=SEL&&SEL.has(m.id);return `<button class="mrow${m.id===ui.mid&&!SEL?' on':''}${pk?' pk':''}" data-m="${esc(m.id)}"${SEL?` aria-pressed="${pk}"`:''}>${SEL?`<span class="cb">${pk?'✓':''}</span>`:`<span class="no">${esc(m.cislo||'–')}</span>`}<span><b>${esc(m.nazev||'Nový stroj')}</b><small>${esc(m.umisteni||m.typ||'')}</small></span><span class="pill ${st.k}">${esc(st.t)}</span></button>`}).join('')).join(''):`<div class="empty" style="margin:8px">${D.firms.length?'Žádný stroj neodpovídá. Přidej nový tlačítkem ＋ Nový stroj.':'Začni přidáním firmy (＋ vedle výběru firmy), pak přidávej její stroje.'}</div>`}
+const TABS=[['stroj','Stroj'],['rev','Revize'],['hist','Historie'],['pv','Protokol']];
+function renderTabs(){$('tabs').innerHTML=`<button class="back" data-act="back" aria-label="Zpět na seznam">← Stroje</button>`+TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${ui.tab===k}">${n}</button>`).join('')}
+const F=(o,k,l,ph='',t='text')=>`<div><label for="i-${k}">${l}</label><input id="i-${k}" type="${t}" data-o="${o}" data-k="${k}" value="${esc(((o==='m'?mach():curRev(mach()))||{})[k])}" placeholder="${esc(ph)}"></div>`;
+function renderPane(){const m=mach();$('app').classList.toggle('det',ui.det&&!!m);
+ if(!m){pane.innerHTML=`<div class="empty">Vyber stroj vlevo, nebo přidej nový. U každého stroje vedeš revize a z nich se tvoří protokol.</div>`;return}
+ const f=firmOf(m);let s=(D.demo?`<div class="demo"><span><b>Ukázková data.</b> Prohlédni si je, nebo začni rovnou se svými firmami.</span><button class="btn sm" data-act="clearDemo">Smazat ukázku</button></div>`:'')+`<div class="title"><h2>${esc((m.cislo?m.cislo+' · ':'')+(m.nazev||'Nový stroj'))}</h2><span>${esc(f.nazev)}</span></div>`;
+ if(ui.tab==='stroj'){s+=`${SMP===false?'':`<div class="sec scan"><div><h3>Výrobní štítek</h3><p class="muted" style="margin:0">Vyfoť štítek stroje a údaje se vyplní samy. Před uložením je zkontroluješ.</p></div><button class="btn pri" data-act="scan"${SMP?'':' disabled title="Načítám…"'}>Vyfotit štítek</button></div>`}<div class="sec"><h3>Zařazení</h3><div class="g2"><div><label for="i-firm">Firma (provozovatel)</label><select id="i-firm">${D.firms.map(x=>`<option value="${esc(x.id)}"${x.id===m.firmId?' selected':''}>${esc(x.nazev)}</option>`).join('')}</select></div>${F('m','cislo','Evidenční číslo stroje','např. 33')}</div>${F('m','nazev','Název stroje','např. Šrotovník kladívkový')}<div class="g2">${F('m','typ','Typ')}${F('m','vyrobce','Výrobce')}${F('m','vc','Výrobní číslo')}${F('m','rok','Rok výroby')}</div>${F('m','umisteni','Umístění','např. Posklizňová linka')}</div>
+  <div class="sec"><h3>Elektrické údaje</h3><div class="g3">${F('m','napeti','Napájení')}<div><label for="i-soustava">Soustava</label><select id="i-soustava" data-o="m" data-k="soustava">${['TN-C-S','TN-S','TN-C','TT','IT'].map(v=>`<option${v===m.soustava?' selected':''}>${v}</option>`).join('')}</select></div>${F('m','prikon','Příkon','např. 15 kW')}${F('m','proud','Jmenovitý proud','např. 29 A')}${F('m','jisteni','Jištění','např. jistič C32/3')}<div><label for="i-trida">Třída ochrany</label><select id="i-trida" data-o="m" data-k="trida">${['I','II','III'].map(v=>`<option${v===m.trida?' selected':''}>${v}</option>`).join('')}</select></div>${F('m','ip','Krytí','IP54')}${F('m','lhuta','Lhůta revizí [měsíce]','12','number')}</div>${F('m','privod','Přívod','např. pohyblivý, H07RN-F 5G2,5')}<label for="i-pozn">Poznámka ke stroji</label><textarea id="i-pozn" data-o="m" data-k="pozn">${esc(m.pozn)}</textarea>
+  <div class="row"><button class="btn" data-act="dupM">Duplikovat stroj</button><button class="btn del" data-act="delM">${ui.cdel==='m'?'Opravdu smazat stroj i revize?':'Smazat stroj'}</button></div></div>`}
+ else if(ui.tab==='hist'){const rs=[...m.revs].sort(byDate);s+=`<div class="sec"><h3>Revize stroje (${rs.length})</h3>${rs.length?`<ul class="hist">${rs.map(r=>{const ok=evalRev(r).ok;return `<li><span><b>${esc(fd(r.datum)||'bez data')}</b> · ${esc(r.druh)} · č. ${esc(r.cislo)}<br><small class="muted">${(r.zav||[]).filter(z=>z.popis).length} závad · příští ${esc(fd(nextOf(m,r)))}</small></span><span class="pill ${ok?'ok':'bad'}">${ok?'schopen':'neschopen'}</span><button class="btn sm" data-rid="${esc(r.id)}">Otevřít</button></li>`}).join('')}</ul>`:'<p class="muted">Zatím žádná revize.</p>'}<div class="row"><button class="btn pri" data-act="newR">＋ Nová revize</button></div></div>`}
+ else if(ui.tab==='pv'){const r=curRev(m);s+=r?`<div class="row" style="margin:0 0 12px"><button class="btn pri" data-act="pdf">Stáhnout PDF</button></div><div class="inl"><div class="pv" id="pv2"></div></div>`:'<div class="empty">Stroj zatím nemá revizi.</div>'}
+ else{const r=curRev(m);
+  if(!r)s+=`<div class="empty">Stroj zatím nemá žádnou revizi.<div class="row"><button class="btn pri" data-act="newR">＋ Založit první revizi</button></div></div>`;
+  else{const E=evalRev(r),rs=[...m.revs].sort(byDate);
+   s+=`<div class="row" style="margin:0 0 12px">${rs.length>1?`<select id="rSel" style="width:auto;flex:1 1 200px" aria-label="Revize">${rs.map(x=>`<option value="${esc(x.id)}"${x.id===r.id?' selected':''}>Revize ${esc(fd(x.datum)||'bez data')} · ${esc(x.cislo)}</option>`).join('')}</select>`:''}<button class="btn" data-act="newR">＋ Nová revize</button><button class="btn del" data-act="delR">${ui.cdel==='r'?'Opravdu smazat?':'Smazat revizi'}</button></div>
+   <div class="sec"><h3><i>1</i>Podklady</h3><div class="g3">${F('r','cislo','Číslo zprávy')}<div><label for="i-druh">Druh revize</label><select id="i-druh" data-o="r" data-k="druh">${DRUH.map(v=>`<option${v===r.druh?' selected':''}>${v}</option>`).join('')}</select></div>${F('r','datum','Datum revize','','date')}${F('r','predano','Datum předání','','date')}${F('r','prevzal','Převzal (jméno)')}</div>
+    <label>Předpisy a normy</label><div class="chips">${[...new Set([...PRED,...(r.pred||[])])].map(p=>`<button class="chip${(r.pred||[]).includes(p)?' on':''}" data-pred="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+    <div class="g3">${F('r','prist','Měřicí přístroj',D.cfg.prist)}${F('r','pvc','Výrobní číslo',D.cfg.pvc)}${F('r','kal','Kalibrace',D.cfg.kal)}</div><label for="i-popis">Rozsah revize</label><textarea id="i-popis" data-o="r" data-k="popis" placeholder="Co bylo předmětem revize">${esc(r.popis)}</textarea></div>
+   <div class="sec"><h3><i>2</i>Prohlídka a zkoušky <button class="btn sm" data-act="allV" style="margin-left:auto">Vše vyhovuje</button></h3>${CK.map(([k,t])=>{const v=(r.prohl||{})[k]||'V';return `<div class="ck"><span>${esc(t)}</span><span class="seg">${[['V','✓','vyhovuje'],['N','✗','nevyhovuje'],['X','–','netýká se']].map(([c,l,a])=>`<button class="${c}${(v==='-'?'X':v)===c?' on':''}" data-ck="${k}" data-v="${c==='X'?'-':c}" aria-label="${a}">${l}</button>`).join('')}</span></div>`}).join('')}</div>
+   <div class="sec"><h3><i>3</i>Měření</h3><div class="mt hd"><span>Měřené místo</span><span>Veličina</span><span>Naměřeno</span><span>Jedn.</span><span>Limit</span><span>Výsledek</span><span></span></div>${(r.mer||[]).map(x=>{const ok=meas(x);return `<div class="mt"><input class="w" data-x="${esc(x.id)}" data-k="misto" value="${esc(x.misto)}" aria-label="Měřené místo"><input data-x="${esc(x.id)}" data-k="vel" value="${esc(x.vel)}" aria-label="Veličina"><input data-x="${esc(x.id)}" data-k="hod" value="${esc(x.hod)}" inputmode="decimal" aria-label="Naměřeno" placeholder="hodnota"><input data-x="${esc(x.id)}" data-k="jed" value="${esc(x.jed)}" aria-label="Jednotka"><input data-x="${esc(x.id)}" data-k="lim" value="${esc(x.lim)}" aria-label="Limit"><span class="res ${ok===null?'q':ok?'y':'n'}" data-rs="${esc(x.id)}">${ok===null?'–':ok?'vyhovuje':'nevyhovuje'}</span><button class="x" data-delx="${esc(x.id)}" aria-label="Smazat měření">✕</button></div>`}).join('')}
+    <div class="row">${Object.keys(MP).map(k=>`<button class="btn sm" data-addx="${k}">＋ ${MP[k][1]}</button>`).join('')}<button class="btn sm" data-addx="">＋ Jiné</button></div><p class="muted">Limit piš jako „≤ 0,3“ nebo „≥ 1“, výsledek se vyhodnotí sám. Hodnotu nad rozsahem přístroje zapiš jako „>200“.</p></div>
+   <div class="sec"><h3><i>4</i>Závady</h3>${(r.zav||[]).map((z,i)=>`<div class="df"><span class="n">${i+1}.</span><div><input list="dlZav" data-z="${esc(z.id)}" data-k="popis" value="${esc(z.popis)}" placeholder="Popis závady" aria-label="Popis závady"><div class="g3"><div><label>Ustanovení</label><input data-z="${esc(z.id)}" data-k="cl" value="${esc(z.cl)}" placeholder="ČSN EN 60204-1, čl. …"></div><div><label>Třída</label><select data-z="${esc(z.id)}" data-k="sev">${Object.entries(SEV).map(([k,v])=>`<option value="${k}"${k===z.sev?' selected':''}>${k} – ${v[1]}</option>`).join('')}</select></div><div><label>Termín odstranění</label><input data-z="${esc(z.id)}" data-k="termin" value="${esc(z.termin)}" placeholder="ihned / do 31. 12."></div></div></div><button class="x" data-delz="${esc(z.id)}" aria-label="Smazat závadu">✕</button></div>`).join('')||'<p class="muted">Bez závad.</p>'}<div class="row"><button class="btn sm" data-act="addZ">＋ Závada</button></div></div>
+   <div class="sec"><h3><i>5</i>Posudek</h3><div class="g2"><div><label for="i-zaver">Celkový posudek</label><select id="i-zaver" data-o="r" data-k="zaver"><option value="auto"${r.zaver==='auto'?' selected':''}>Automaticky podle výsledků</option><option value="ano"${r.zaver==='ano'?' selected':''}>Schopné bezpečného provozu</option><option value="ne"${r.zaver==='ne'?' selected':''}>Není schopné bezpečného provozu</option></select></div>${F('r','dalsi','Příští revize (jinak podle lhůty)','','date')}</div>
+    <div class="verdict ${E.ok?'y':'n'}" id="verd"></div><label for="i-pozn2">Zhodnocení a doporučení</label><textarea id="i-pozn2" data-o="r" data-k="pozn" placeholder="např. Stroj je schopen provozu za podmínky odstranění závady č. 1 v termínu.">${esc(r.pozn)}</textarea></div>`}}
+ pane.innerHTML=s;verdict();renderPreview()}
+function verdict(){const el=$('verd'),m=mach(),r=curRev(m);if(!el||!r)return;const E=evalRev(r);el.className='verdict '+(E.ok?'y':'n');
+ el.innerHTML=`<b>${E.ok?'Schopné bezpečného provozu':'Není schopné bezpečného provozu'}</b><span>Příští revize ${esc(fd(nextOf(m,r)))}${r.zaver!=='auto'?' · posudek zadán ručně':E.ok?'':' · '+[E.anyN&&'nevyhovující prohlídka bez zapsané závady',E.mb&&'nevyhovující měření',E.zA&&'závada třídy A'].filter(Boolean).join(', ')}</span>`}
+let pvT=null;
+function renderPreview(){clearTimeout(pvT);pvT=setTimeout(()=>{const m=mach(),r=curRev(m),h=r?protoPages(m,r).join(''):`<div class="empty">${m?'Náhled se objeví po založení revize.':'Vyber stroj.'}</div>`;$('pv').innerHTML=h;const p2=$('pv2');if(p2)p2.innerHTML=h},120)}
+function softRender(){renderFirms();renderList();verdict();renderPreview()}
+function renderAll(){renderFirms();renderList();renderTabs();renderPane();saveLocal()}
+
+/* ---------- akce ---------- */
+function newRev(m){const L=lastRev(m),f=firmOf(m),yr=new Date().getFullYear();
+ const r={id:uid('r'),cislo:`${f.kod||'REV'}_${m.cislo||'?'}/${yr}`,druh:L?'pravidelná':'výchozí',datum:today(),predano:today(),prevzal:L?L.prevzal:'',pred:L?[...L.pred]:PRED.slice(0,4),prist:'',pvc:'',kal:'',popis:L?L.popis:'Prohlídka, měření a funkční zkouška elektrického zařízení stroje.',prohl:Object.fromEntries(CK.map(([k])=>[k,L&&(L.prohl||{})[k]==='-'?'-':'V'])),
+  mer:L?L.mer.map(x=>Object.assign({},x,{id:uid('x'),hod:''})):[Object.assign({id:uid('x')},mx('rpe')),Object.assign({id:uid('x')},mx('riso'))],zav:[],zaver:'auto',dalsi:'',pozn:''};
+ m.revs.push(r);ui.rid=r.id;ui.tab='rev';touch(m);renderAll();toast(L?'Nová revize – měřená místa převzata z minulé':'Založena první revize')}
+const mx=k=>{const p=MP[k]||['','','',''];return{misto:p[0],vel:p[1],jed:p[2],lim:p[3],hod:''}};
+function firmDlg(f){const nw=!f;f=f||{id:uid('f_'),nazev:'',kod:'',adresa:'',ico:'',kontakt:''};const n=D.machines.filter(m=>m.firmId===f.id).length;
+ $('dlgBox').innerHTML=`<h3>${nw?'Nová firma':'Firma'}</h3><div class="g2"><div style="grid-column:1/-1"><label for="d-nazev">Název</label><input id="d-nazev" value="${esc(f.nazev)}"></div><div><label for="d-kod">Zkratka do čísla zprávy</label><input id="d-kod" value="${esc(f.kod)}" placeholder="např. Agro"></div><div><label for="d-ico">IČO</label><input id="d-ico" value="${esc(f.ico)}"></div></div><label for="d-adresa">Adresa</label><input id="d-adresa" value="${esc(f.adresa)}"><label for="d-kontakt">Kontaktní osoba / telefon</label><input id="d-kontakt" value="${esc(f.kontakt)}">
+  <div class="row"><button class="btn pri" id="dOk">Uložit</button><button class="btn" id="dX">Zrušit</button>${nw?'':`<button class="btn del" id="dDel">${n?'Firmu nelze smazat – má '+n+' strojů':'Smazat firmu'}</button>`}</div>`;
+ $('dlg').hidden=false;$('d-nazev').focus();
+ $('dOk').onclick=()=>{['nazev','kod','adresa','ico','kontakt'].forEach(k=>f[k]=$('d-'+k).value.trim());if(!f.nazev){toast('Vyplň název firmy');return}if(nw)D.firms.push(f);touch(f);ui.firm=f.id;closeDlg();renderAll()};
+ $('dX').onclick=closeDlg;const dd=$('dDel');if(dd){dd.disabled=!!n;dd.onclick=()=>{D.firms=D.firms.filter(x=>x.id!==f.id);D.del.push(f.id);touch(null);dirty.add(f.id);if(COL)flush();ui.firm='';closeDlg();renderAll()}}}
+function cfgDlg(){const c=D.cfg,fl=[['technik','Revizní technik'],['osv','Ev. č. osvědčení'],['firma','Firma'],['ico','IČO'],['adresa','Adresa'],['tel','Telefon'],['misto','Místo vystavení'],['lhuta','Výchozí lhůta revizí [měsíce]'],['prist','Měřicí přístroj'],['pvc','Výrobní číslo přístroje'],['kal','Kalibrace (datum / platnost)']];
+ $('dlgBox').innerHTML=`<h3>Revizní technik a měřicí přístroj</h3><p class="muted">Tyto údaje jdou do každého protokolu. Přístroj můžeš u konkrétní revize přepsat.</p><div class="g2">${fl.map(([k,l])=>`<div${k==='adresa'||k==='prist'?' style="grid-column:1/-1"':''}><label for="c-${k}">${l}</label><input id="c-${k}" value="${esc(c[k])}"></div>`).join('')}</div>
+  <div class="row"><button class="btn pri" id="dOk">Uložit</button><button class="btn" id="dX">Zavřít</button></div><h3 style="margin-top:18px">Záloha</h3><p class="muted">Všechny firmy, stroje a revize v jednom souboru.</p><div class="row"><button class="btn" id="dExp">Uložit zálohu .json</button><button class="btn" id="dImp">Načíst zálohu</button></div>`;
+ $('dlg').hidden=false;$('dOk').onclick=()=>{fl.forEach(([k])=>c[k]=$('c-'+k).value.trim());c.id='cfg';touch(c);closeDlg();renderAll();toast('Uloženo')};$('dX').onclick=closeDlg;
+ $('dExp').onclick=()=>saveFile('revize-stroju-zaloha-'+today()+'.json',new Blob([JSON.stringify({firms:D.firms,machines:D.machines,cfg:D.cfg},null,1)],{type:'application/json'}));$('dImp').onclick=()=>$('fileIn').click()}
+const closeDlg=()=>{$('dlg').hidden=true};
+$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').hidden)closeDlg()});
+$('fileIn').addEventListener('change',async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;try{const d=JSON.parse(await fl.text());if(!Array.isArray(d.firms)||!Array.isArray(d.machines))throw 0;
+ if(D.demo){D.firms=[];D.machines=[]}let n=0;d.firms.forEach(f=>{const i=D.firms.findIndex(x=>x.id===f.id);i<0?D.firms.push(f):D.firms[i]=f;touch(f)});d.machines.forEach(m=>{if(!Array.isArray(m.revs))m.revs=[];const i=D.machines.findIndex(x=>x.id===m.id);i<0?D.machines.push(m):D.machines[i]=m;touch(m);n++});
+ if(d.cfg){D.cfg=Object.assign(cfg0(),d.cfg,{id:'cfg'});touch(D.cfg)}closeDlg();renderAll();toast('Načteno strojů: '+n)}catch(err){toast('Tohle není záloha revizí strojů')}});
+
+
+/* ---------- čtení výrobního štítku z fotky (Claude) ---------- */
+let SMP=null;
+(async()=>{try{const C=window.claude;if(!C||typeof C.use!=='function'){SMP=false;return}const f=await C.use('sample');const L=f&&await f.limits().catch(()=>null);SMP=f&&L&&L.images?f:false}catch(e){SMP=false}if(ui.tab==='stroj')renderPane()})();
+setTimeout(()=>{if(SMP===null){SMP=false;if(ui.tab==='stroj')renderPane()}},12000);
+const OF=[['nazev','Název stroje'],['typ','Typ'],['vyrobce','Výrobce'],['vc','Výrobní číslo'],['rok','Rok výroby'],['napeti','Napájení'],['prikon','Příkon'],['proud','Jmenovitý proud'],['ip','Krytí'],['trida','Třída ochrany']];
+async function shrink(file){try{const bm=await createImageBitmap(file);const k=Math.min(1,2000/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.9))}catch(e){return file}}
+$('camIn').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';const m=mach();if(!file||!m||!SMP)return;
+ const img=await shrink(file),url=URL.createObjectURL(img);let ctl=new AbortController();
+ $('dlgBox').innerHTML=`<h3>Čtu výrobní štítek…</h3><img class="ocrImg" src="${url}" alt="Fotka štítku"><p class="muted" id="ocrSt">Claude přepisuje text ze štítku, obvykle to trvá 10–30 sekund.</p><div class="row"><button class="btn" id="dX">Zrušit</button></div>`;$('dlg').hidden=false;$('dX').onclick=()=>{ctl.abort();closeDlg()};
+ const prompt=`Na fotce je výrobní (typový) štítek zemědělského stroje nebo jeho elektrického zařízení (motoru, rozvaděče). Přepiš z něj údaje přesně tak, jak jsou na štítku – nic nedomýšlej; co na štítku není nebo nejde přečíst, dej prázdný řetězec "".
+Odpověz pouze JSON objektem s klíči:
+{"nazev":"název/druh stroje česky, jen pokud je na štítku","typ":"typové označení","vyrobce":"výrobce","vc":"výrobní/sériové číslo","rok":"rok výroby (4 číslice)","napeti":"napětí a kmitočet, např. 3×400 V / 50 Hz","prikon":"příkon nebo výkon s jednotkou, např. 15 kW","proud":"jmenovitý proud s jednotkou, např. 29 A","ip":"krytí, např. IP54","trida":"třída ochrany I, II nebo III, jen je-li uvedena nebo je značka dvojité izolace","pozn":"další čitelné údaje ze štítku (otáčky, hmotnost, cos φ…) stručně, jinak prázdné","citelnost":"dobrá | částečná | nečitelné"}`;
+ let d;try{d=await SMP.json(prompt,{images:[img],signal:ctl.signal})}catch(err){URL.revokeObjectURL(url);if(err&&err.code==='cancelled')return;
+  const msg={not_granted:'Použití Clauda nebylo povoleno – štítek přepiš ručně.',rate_limited:'Teď je moc dotazů, zkus to za chvíli.',image_rejected:'Tuhle fotku nejde použít – zkus jinou (JPEG nebo PNG).',invalid_json:'Štítek se nepodařilo přečíst – zkus ostřejší fotku.',refused:'Fotku se nepodařilo zpracovat.'}[err&&err.code]||'Čtení se nepodařilo, zkus to znovu.';
+  if(err&&['not_granted','sampling_disabled','images_unavailable','not_declared','capability_disabled'].includes(err.code)){SMP=false}
+  $('dlgBox').innerHTML=`<h3>Štítek se nepřečetl</h3><p>${esc(msg)}</p><div class="row"><button class="btn" id="dX">Zavřít</button></div>`;$('dX').onclick=closeDlg;return}
+ d=d&&typeof d==='object'?d:{};const val=k=>String(d[k]??'').trim();
+ const rows=OF.filter(([k])=>val(k)).map(([k,l])=>{const cur=String(m[k]??'').trim(),nw=val(k),same=cur===nw;return `<label class="ocr" style="margin:0;color:var(--ink)"><input type="checkbox" data-ok="${k}"${!cur&&!same?' checked':''}${same?' disabled':''}><span><small>${esc(l)}${cur&&!same?' · teď: '+esc(cur):same?' · beze změny':''}</small><input data-ov="${k}" value="${esc(nw)}" aria-label="${esc(l)}"></span></label>`}).join('');
+ const pz=val('pozn');
+ $('dlgBox').innerHTML=`<h3>Údaje ze štítku</h3><img class="ocrImg" src="${url}" alt="Fotka štítku">${val('citelnost')&&val('citelnost')!=='dobrá'?`<p style="color:var(--amb);margin:0 0 6px">Čitelnost: ${esc(val('citelnost'))} – hodnoty pečlivě zkontroluj.</p>`:''}
+  ${rows?`<p class="muted" style="margin:0">Zaškrtnuté údaje se zapíšou ke stroji. Prázdná pole jsou předvybraná, vyplněná přepíšeš jen zaškrtnutím. Text můžeš opravit.</p>${rows}`:'<p>Ze štítku se nepodařilo přečíst žádný údaj. Zkus fotku ostřeji a víc zblízka.</p>'}
+  ${pz?`<label class="ocr" style="margin:0;color:var(--ink)"><input type="checkbox" data-ok="pozn"><span><small>Další údaje – přidat do poznámky</small><input data-ov="pozn" value="${esc(pz)}"></span></label>`:''}
+  <div class="row"><button class="btn pri" id="dOk"${rows||pz?'':' disabled'}>Zapsat ke stroji</button><button class="btn" id="dX">Zrušit</button></div>`;
+ $('dX').onclick=()=>{URL.revokeObjectURL(url);closeDlg()};
+ $('dOk').onclick=()=>{let n=0;$('dlgBox').querySelectorAll('[data-ok]:checked').forEach(c=>{const k=c.dataset.ok,v=$('dlgBox').querySelector(`[data-ov="${k}"]`).value.trim();if(!v)return;if(k==='pozn')m.pozn=[m.pozn,'Štítek: '+v].filter(Boolean).join('\n');else m[k]=v;n++});
+  URL.revokeObjectURL(url);closeDlg();if(n){touch(m);renderAll();toast('Ze štítku zapsáno údajů: '+n)}}});
+
+/* ---------- výběr a mazání strojů (dlouhé podržení) ---------- */
+let lpUp=0,SEL=null,selConf=false,lpT=null,lpFired=false,lpXY=null,undoM=null,undoT=null;
+function renderSel(){const b=$('selBar');if(SEL){const n=SEL.size,v=visible();b.innerHTML=`<span>${n?'Vybráno '+n+' '+(n===1?'stroj':n<5?'stroje':'strojů'):'Klepnutím vyber stroje ke smazání'}</span><button class="btn sm" data-sel="all">${v.length&&v.every(m=>SEL.has(m.id))?'Zrušit výběr':'Vybrat vše'}</button><button class="btn sm del" data-sel="del"${n?'':' disabled'}>${selConf?'Opravdu smazat i s revizemi?':'Smazat vybrané'}</button><button class="btn sm" data-sel="x">Hotovo</button>`;return}
+ b.innerHTML=undoM?`<span>Smazáno ${undoM.length} ${undoM.length===1?'stroj':undoM.length<5?'stroje':'strojů'}</span><button class="btn sm pri" data-sel="undo">Vrátit</button>`:''}
+function selStart(id){SEL=new Set(id?[id]:[]);selConf=false;undoM=null;try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}renderList()}
+$('bSelM').onclick=()=>{SEL?(SEL=null,renderList()):selStart(null)};
+$('selBar').addEventListener('click',e=>{const b=e.target.closest('[data-sel]');if(!b)return;const a=b.dataset.sel;
+ if(a==='x'){SEL=null;renderList()}
+ else if(a==='all'){const v=visible();if(v.every(m=>SEL.has(m.id)))SEL.clear();else v.forEach(m=>SEL.add(m.id));selConf=false;renderList()}
+ else if(a==='del'){if(!selConf){selConf=true;renderSel();return}const gone=D.machines.filter(m=>SEL.has(m.id));D.machines=D.machines.filter(m=>!SEL.has(m.id));
+  gone.forEach(m=>{D.del.push(m.id);dirty.add(m.id)});if(gone.some(m=>m.id===ui.mid)){ui.mid=null;ui.det=false}SEL=null;selConf=false;undoM=gone;touch(null);if(COL)flush();
+  clearTimeout(undoT);undoT=setTimeout(()=>{undoM=null;renderSel()},20000);renderAll();toast('Smazáno strojů: '+gone.length)}
+ else if(a==='undo'&&undoM){undoM.forEach(m=>{D.del=D.del.filter(x=>x!==m.id);D.machines.push(m);touch(m)});toast('Vráceno strojů: '+undoM.length);undoM=null;clearTimeout(undoT);renderAll()}});
+list.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-m]');if(!b||SEL||e.button>0)return;lpFired=false;lpXY=[e.clientX,e.clientY];b.classList.add('press');
+ lpT=setTimeout(()=>{lpT=null;b.classList.remove('press');lpFired=true;selStart(b.dataset.m)},550)});
+const lpCancel=()=>{if(lpT){clearTimeout(lpT);lpT=null}list.querySelectorAll('.press').forEach(x=>x.classList.remove('press'))};
+list.addEventListener('pointermove',e=>{if(lpT&&lpXY&&Math.hypot(e.clientX-lpXY[0],e.clientY-lpXY[1])>10)lpCancel()});
+['pointerup','pointercancel','pointerleave'].forEach(t=>list.addEventListener(t,lpCancel));list.addEventListener('pointerup',()=>{if(lpFired){lpUp=Date.now();setTimeout(()=>{lpFired=false},450)}});
+list.addEventListener('contextmenu',e=>{if(e.target.closest('[data-m]'))e.preventDefault()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SEL&&$('dlg').hidden){SEL=null;renderList()}});
+$('fSel').onchange=e=>{ui.firm=e.target.value;renderAll()};
+$('bFirmNew').onclick=()=>firmDlg(null);$('bFirm').onclick=()=>firmDlg(D.firms.find(f=>f.id===ui.firm));
+$('bCfg').onclick=cfgDlg;$('bPdf').onclick=exportProto;
+$('bOver').onclick=()=>{if(ui.firm)pdfOf(overPages(ui.firm),slug('prehled revizi '+firmOf({firmId:ui.firm}).nazev)+'.pdf')};
+$('q').oninput=e=>{ui.q=e.target.value;renderList()};
+$('bNewM').onclick=()=>{if(!D.firms.length){firmDlg(null);toast('Nejdřív založ firmu');return}const fid=ui.firm||(mach()||{}).firmId||D.firms[0].id,mx2=D.machines.filter(m=>m.firmId===fid).reduce((a,m)=>Math.max(a,parseInt(m.cislo)||0),0);
+ const m={id:uid('m_'),firmId:fid,cislo:String(mx2+1),nazev:'',typ:'',vyrobce:'',vc:'',rok:'',umisteni:'',napeti:'3×400 V / 50 Hz',soustava:'TN-C-S',prikon:'',proud:'',jisteni:'',trida:'I',ip:'IP54',privod:'',lhuta:D.cfg.lhuta||12,pozn:'',revs:[]};
+ D.machines.push(m);ui.mid=m.id;ui.rid=null;ui.tab='stroj';ui.det=true;touch(m);renderAll();setTimeout(()=>{const i=$('i-nazev');if(i)i.focus()},30)};
+list.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;if(lpFired){const late=Date.now()-lpUp>400;lpFired=false;if(!late)return}if(SEL){SEL.has(b.dataset.m)?SEL.delete(b.dataset.m):SEL.add(b.dataset.m);selConf=false;renderList();return}ui.mid=b.dataset.m;ui.rid=null;ui.cdel=null;ui.det=true;if(!mach().revs.length&&ui.tab==='rev')ui.tab='stroj';renderAll();pane.scrollTop=0});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab],[data-act]');if(!b)return;if(b.dataset.act==='back'){ui.det=false;renderPane();return}ui.tab=b.dataset.tab;ui.cdel=null;renderTabs();renderPane();saveLocal()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.closest('#tabs'))return;const m=mach(),r=curRev(m),a=b.dataset.act;
+ if(a==='pdf')return exportProto();if(!m&&a!=='clearDemo')return;
+ if(a==='newR')newRev(m);
+ else if(a==='delR'){if(ui.cdel!=='r'){ui.cdel='r';renderPane();return}m.revs=m.revs.filter(x=>x!==r);ui.rid=null;ui.cdel=null;touch(m);renderAll()}
+ else if(a==='delM'){if(ui.cdel!=='m'){ui.cdel='m';renderPane();return}D.machines=D.machines.filter(x=>x!==m);D.del.push(m.id);dirty.add(m.id);ui.mid=null;ui.cdel=null;ui.det=false;touch(null);if(COL)flush();renderAll();toast('Stroj smazán')}
+ else if(a==='dupM'){const c=JSON.parse(JSON.stringify(m));c.id=uid('m_');c.revs=[];c.cislo=String((parseInt(m.cislo)||0)+1);c.vc='';D.machines.push(c);ui.mid=c.id;ui.tab='stroj';touch(c);renderAll();toast('Kopie stroje – uprav číslo a údaje')}
+ else if(a==='scan')$('camIn').click();
+ else if(a==='allV'&&r){CK.forEach(([k])=>{if(r.prohl[k]!=='-')r.prohl[k]='V'});touch(m);renderPane()}
+ else if(a==='addZ'&&r){r.zav.push({id:uid('z'),popis:'',cl:'',sev:'B',termin:''});touch(m);renderPane();const ins=pane.querySelectorAll('[data-k=popis][data-z]');if(ins.length)ins[ins.length-1].focus()}
+ else if(a==='clearDemo'){D={v:1,demo:false,cfg:D.cfg,firms:[],machines:[],del:[]};ui.mid=null;ui.firm='';saveLocal();renderAll();firmDlg(null)}});
+pane.addEventListener('click',e=>{const t=e.target;let b;const m=mach(),r=curRev(m);if(!m)return;
+ if(b=t.closest('[data-rid]')){ui.rid=b.dataset.rid;ui.tab='rev';renderAll();return}
+ if(!r)return;
+ if(b=t.closest('[data-ck]')){r.prohl[b.dataset.ck]=b.dataset.v;touch(m);renderPane();renderList();return}
+ if(b=t.closest('[data-pred]')){const p=b.dataset.pred;r.pred=(r.pred||[]).includes(p)?r.pred.filter(x=>x!==p):[...(r.pred||[]),p];touch(m);renderPane();return}
+ if(b=t.closest('[data-addx]')){r.mer.push(Object.assign({id:uid('x')},mx(b.dataset.addx)));touch(m);renderPane();const ins=pane.querySelectorAll('[data-k=hod]');if(ins.length)ins[ins.length-1].focus();return}
+ if(b=t.closest('[data-delx]')){r.mer=r.mer.filter(x=>x.id!==b.dataset.delx);touch(m);renderPane();renderList();return}
+ if(b=t.closest('[data-delz]')){r.zav=r.zav.filter(x=>x.id!==b.dataset.delz);touch(m);renderPane();renderList()}});
+pane.addEventListener('input',e=>{const t=e.target,m=mach();if(!m)return;const r=curRev(m),k=t.dataset.k;
+ if(t.dataset.o==='m'){m[k]=t.type==='number'?(+t.value||''):t.value}
+ else if(t.dataset.o==='r'&&r){r[k]=t.value}
+ else if(t.dataset.x&&r){const x=r.mer.find(q=>q.id===t.dataset.x);if(x){x[k]=t.value;const el=pane.querySelector(`[data-rs="${CSS.escape(x.id)}"]`),ok=meas(x);if(el){el.className='res '+(ok===null?'q':ok?'y':'n');el.textContent=ok===null?'–':ok?'vyhovuje':'nevyhovuje'}}}
+ else if(t.dataset.z&&r){const z=r.zav.find(q=>q.id===t.dataset.z);if(z)z[k]=t.value}
+ else return;touch(m);if(t.dataset.o==='m'&&(k==='nazev'||k==='cislo')){const h=pane.querySelector('.title h2');if(h)h.textContent=(m.cislo?m.cislo+' · ':'')+(m.nazev||'Nový stroj')}softRender()});
+pane.addEventListener('change',e=>{const t=e.target,m=mach();if(!m)return;
+ if(t.id==='rSel'){ui.rid=t.value;renderPane();return}
+ if(t.id==='i-firm'){m.firmId=t.value;touch(m);renderAll();return}
+ if(t.tagName==='SELECT'&&(t.dataset.o||t.dataset.z))renderPane()});
+
+addEventListener('resize',()=>{});
+if(!mach()){const v=visible();ui.mid=v[0]?v[0].id:null}
+if(ui.tab==='pv'&&innerWidth>1200)ui.tab='rev';
+renderAll();
+}
+</script>
+<script>if(!window.claude&&'serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
+</body></html>
