@@ -156,7 +156,8 @@ const DRUH=['pravidelná','výchozí','mimořádná'];
 
 /* ---------- data ---------- */
 const KEY='agro-revize-v1';
-const cfg0=()=>({technik:'Michal Sabol',osv:'',firma:'Dámelektriku s.r.o.',adresa:'Černá u Bohdanče 186, 533 41 Černá u Bohdanče',ico:'17433061',tel:'',prist:'METREL Eurotest XD MI 3155',pvc:'25210697',kal:'18. 8. 2025',misto:'Černá u Bohdanče',lhuta:12});
+const OSV0='3509/24/R-EZ-E2A';
+const cfg0=()=>({technik:'Michal Sabol',osv:OSV0,firma:'Dámelektriku s.r.o.',adresa:'Černá u Bohdanče 186, 533 41 Černá u Bohdanče',ico:'17433061',tel:'',prist:'METREL Eurotest XD MI 3155',pvc:'25210697',kal:'18. 8. 2025',misto:'Černá u Bohdanče',lhuta:12});
 let D=null;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 function demo(){const f={id:'f_demo',nazev:'Zemědělské družstvo Ukázka',kod:'ZDU',adresa:'Polní 12, 530 02 Pardubice',ico:'',kontakt:'vedoucí střediska'};
  const M=(cislo,nazev,typ,vyr,um,extra)=>Object.assign({id:'m_demo'+cislo,firmId:f.id,cislo:String(cislo),nazev,typ,vyrobce:vyr,vc:'',rok:'',umisteni:um,napeti:'3×400 V / 50 Hz',soustava:'TN-C-S',prikon:'',proud:'',jisteni:'',trida:'I',ip:'IP54',privod:'',lhuta:12,pozn:'',revs:[]},extra);
@@ -169,7 +170,7 @@ function demo(){const f={id:'f_demo',nazev:'Zemědělské družstvo Ukázka',kod
  m3.revs.push({id:'r_demo3',cislo:'ZDU_35/2025',druh:'pravidelná',datum:'2025-12-10',predano:'2025-12-10',prevzal:'',pred:PRED.slice(0,3),prist:'',pvc:'',kal:'',popis:'',prohl:Object.fromEntries(CK.map(([k])=>[k,'V'])),mer:[{id:uid('x'),misto:'PE svorka → kostra ventilátoru',vel:'Rpe',jed:'Ω',hod:'0,05',lim:'≤ 0,3'},{id:uid('x'),misto:'L1, L2, L3 proti PE',vel:'Riso',jed:'MΩ',hod:'>200',lim:'≥ 1'}],zav:[],zaver:'auto',dalsi:'',pozn:''});
  return{v:1,demo:true,cfg:cfg0(),firms:[f],machines:[m1,m2,m3],del:[]}}
 if(!D||!Array.isArray(D.machines))D=demo();
-D.cfg=Object.assign(cfg0(),D.cfg||{});D.del=D.del||[];
+D.cfg=Object.assign(cfg0(),D.cfg||{});if(!D.cfg.osv)D.cfg.osv=OSV0;D.del=D.del||[];
 const ui={firm:'',mid:null,rid:null,tab:'rev',q:'',det:false};
 try{Object.assign(ui,JSON.parse(localStorage.getItem(KEY+'-ui'))||{});ui.det=false}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(D));localStorage.setItem(KEY+'-ui',JSON.stringify({firm:ui.firm,mid:ui.mid,tab:ui.tab}))}catch(e){}};
@@ -197,7 +198,7 @@ async function flush(){if(!COL||!dirty.size)return;setSync('busy');const ids=[..
 function applyRemote(docs){let ch=false;const seen=new Set();
  if(D.demo&&docs.some(d=>/^[fm]_/.test(d.id))){D.demo=false;D.firms=[];D.machines=[];ui.mid=null;ui.firm='';ch=true}
  for(const d of docs){const id=d.id,v=d.data()||{};seen.add(id);let o;try{o=JSON.parse(v.json)}catch(e){continue}if(D.del.includes(id))continue;
-  if(id==='cfg'){if(String(v.updated||'')>String(D.cfg.updated||'')){D.cfg=Object.assign(cfg0(),o);ch=true}else if(String(v.updated||'')<String(D.cfg.updated||''))dirty.add('cfg');continue}
+  if(id==='cfg'){if(String(v.updated||'')>String(D.cfg.updated||'')){D.cfg=Object.assign(cfg0(),o);if(!D.cfg.osv)D.cfg.osv=OSV0;ch=true}else if(String(v.updated||'')<String(D.cfg.updated||''))dirty.add('cfg');continue}
   const arr=id.startsWith('f_')?D.firms:id.startsWith('m_')?D.machines:null;if(!arr)continue;const i=arr.findIndex(x=>x.id===id);
   if(i<0){arr.push(o);ch=true}else if(String(v.updated||'')>String(arr[i].updated||'')){arr[i]=o;ch=true}else if(String(v.updated||'')<String(arr[i].updated||''))dirty.add(id)}
  if(!loaded){loaded=true;if(!D.demo){D.firms.forEach(f=>{if(!seen.has(f.id))dirty.add(f.id)});D.machines.forEach(m=>{if(!seen.has(m.id))dirty.add(m.id)});D.del.forEach(id=>{if(seen.has(id))dirty.add(id)})}}
