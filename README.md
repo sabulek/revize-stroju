@@ -17,12 +17,12 @@ Celý program je jeden soubor `index.html`. Nic se neinstaluje, stačí ho otev�
   6. Závěr: elektrická instalace JE / NENÍ schopná provozu a stroj SPLŇUJE / NESPLŇUJE požadavky NV. Příští kontrola se počítá podle lhůty.
 
   Protokol má 2 strany: 1. strana je revize elektrické instalace, 2. strana kontrola podle NV 378/2001. Starší revize se převedou automaticky.
-- **Svářečky (ČSN EN 60974-4 ed. 2):** při přidání zvolíš Stroj nebo Svářečka. U svářečky:
-  - údaje: U0 (napětí naprázdno), rozsah svařovacího proudu a způsob svařování;
-  - měření s limity: odpor ochranného vodiče ≤ 0,3 Ω; izolační odpor vstup–svařovací obvod ≥ 5 MΩ, vstup–PE a svařovací obvod–PE ≥ 2,5 MΩ; proud ochranným vodičem ≤ 5 mA; dotykový proud ≤ 0,5 mA; unikající proud svařovacího obvodu ≤ 10 mA; napětí naprázdno;
-  - funkční zkoušky: hlavní vypínač, ovládání a signalizace, VRD, chlazení, kabely, držák a zemnicí kleště.
-
-  Protokol „Zpráva o revizi el. instalace a kontrole bezpečnosti svařovacího zařízení“ má na 2. straně stejnou kontrolu podle NV 378/2001.
+- **Svářečky (ČSN EN 60974-4 ed. 2):** při přidání zvolíš Stroj nebo Svářečka. Svářečka má vlastní „Protokol o kontrole svařovacího zařízení“:
+  - **údaje:** připojení (vidlicí / trvale), I1max, délka kabelu, svařovací obvod AC/DC, U0 ze štítku, prostředí (běžné / S / mechanizovaný hořák);
+  - **vizuální prohlídka** po položkách (napájení, ovládání, svařovací obvod, kryty, hořák a svorka);
+  - **měření** Rpe, Rizo I-PE, W-PE, I-W, Ipe, Id, Uo ef., Uo max. Limity se počítají samy: Rpe podle délky kabelu, Ipe podle připojení a proudu, Uo max podle prostředí;
+  - **funkční zkouška, závady a závěr** „je bez závad a je schopno dalšího bezpečného provozu“;
+  - **příloha** s kontrolním seznamem a použitými kritérii hodnocení.
 - **Nová revize** převezme měřená místa z minulé revize.
 - **Protokol o kontrole stroje (PDF):** formát A4 s náhledem, který se mění při psaní.
 - **Přehled PDF:** všechny stroje firmy s poslední a příští revizí.
