@@ -484,7 +484,7 @@ function verdict(){const el=$('verd'),m=mach(),r=curRev(m);if(!el||!r)return;con
  if(r.sv){el.innerHTML=`<b>${E.ok?'Svářečka je bez závad a je schopna dalšího bezpečného provozu':'Svářečka vykazuje závady a není schopna bezpečného provozu'}</b><span>Příští kontrola ${esc(fd(nextOf(m,r)))}${E.bad&&E.bad.length?' · nevyhovuje: '+E.bad.map(x=>x[2]).join(', '):''}${E.viz?' · vizuální prohlídka':''}${E.zkN?' · funkční zkouška':''}</span>`;return}
  el.innerHTML=`<b>${E.ok?'Stroj je způsobilý k provozu':'Stroj není způsobilý k provozu'}</b><span>Elektroinstalace ${E.okE?'JE':'NENÍ'} schopná provozu · požadavky NV ${E.okNV?'SPLŇUJE':'NESPLŇUJE'} · příští kontrola ${esc(fd(nextOf(m,r)))}${why?' · '+why:''}</span>`}
 let pvT=null;
-function renderPreview(){clearTimeout(pvT);pvT=setTimeout(()=>{const m=mach(),r=curRev(m),h=r?protoPages(m,r).join(''):`<div class="empty">${m?'Náhled se objeví po založení revize.':'Vyber stroj.'}</div>`;$('pv').innerHTML=h;const p2=$('pv2');if(p2)p2.innerHTML=h},120)}
+let PVH='',PVK='';function renderPreview(){const m0=mach(),k0=m0?m0.id+'|'+((curRev(m0)||{}).id||''):'';if(k0===PVK){const p2=$('pv2');if(p2&&!p2.innerHTML){p2.innerHTML=PVH;p2._h=PVH}}clearTimeout(pvT);pvT=setTimeout(()=>{const m=mach(),r=curRev(m),h=r?protoPages(m,r).join(''):`<div class="empty">${m?'Náhled se objeví po založení revize.':'Vyber stroj.'}</div>`;PVK=m?m.id+'|'+((r||{}).id||''):'';const set=el=>{if(el&&el._h!==h){el.innerHTML=h;el._h=h}};PVH=h;set($('pv'));set($('pv2'))},120)}
 function softRender(){renderFirms();renderList();verdict();renderPreview()}
 function renderAll(){renderFirms();renderList();renderTabs();renderPane();saveLocal()}
 
