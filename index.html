@@ -188,6 +188,8 @@ D.cfg=Object.assign(cfg0(),D.cfg||{});if(!D.cfg.osv)D.cfg.osv=OSV0;D.del=D.del||
 // firmy, které mají být v aplikaci vždy (i v nové instalaci na GitHub Pages); smazaná firma se znovu nepřidá
 const FIRMS0=[{id:'f_sofiko',nazev:'SOFIKO s.r.o.',kod:'SOFIKO',adresa:'Průmyslová 1510, 537 01 Chrudim',ico:'',kontakt:'',updated:'2026-12-04T14:40:00.000Z'}];
 FIRMS0.forEach(f=>{if(!D.firms.some(x=>x.id===f.id)&&!D.del.includes(f.id))D.firms.push(Object.assign({},f))});
+const MACH0=[{id:'m_gubot',firmId:'f_sofiko',cislo:'',nazev:'Soustruh na disky kol',typ:'GBT-LS B300',vyrobce:'Anhui Gubot Tianji Intelligent Technology Co., Ltd. (Čína)',vc:'200730009',rok:'',umisteni:'',napeti:'380 V',soustava:'TN-C-S',prikon:'5,5 kW',proud:'',trida:'I',ip:'',lhuta:12,pozn:'Gubot Wheel Lathe System. Hmotnost 1110 kg, rozměry 1820 × 1270 × 1700 mm. Datum výroby 20??/07 (rok nečitelný). Typ: první znak čísla špatně čitelný (B nebo 3) – ověřit na stroji.',revs:[],updated:'2026-12-04T15:25:00.000Z'}];
+MACH0.forEach(m=>{if(!D.machines.some(x=>x.id===m.id)&&!D.del.includes(m.id))D.machines.push(JSON.parse(JSON.stringify(m)))});
 const ui={firm:'',mid:null,rid:null,tab:'rev',q:'',det:false};
 try{Object.assign(ui,JSON.parse(localStorage.getItem(KEY+'-ui'))||{});ui.det=false}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(D));localStorage.setItem(KEY+'-ui',JSON.stringify({firm:ui.firm,mid:ui.mid,tab:ui.tab}))}catch(e){}};
