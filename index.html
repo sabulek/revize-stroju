@@ -378,7 +378,7 @@ function renderAll(){renderFirms();renderList();renderTabs();renderPane();saveLo
 
 /* ---------- akce ---------- */
 function newRev(m){const L=lastRev(m),f=firmOf(m),yr=new Date().getFullYear();
- const r=normRev({id:uid('r'),cislo:`${f.kod||'REV'}_${m.cislo||'?'}/${yr}`,druh:L?'pravidelná':'před uvedením do provozu',datum:today(),predano:today(),prevzal:L?L.prevzal:'',prevzalFce:L?L.prevzalFce:'',pred:L?[...L.pred]:[PRED[0],PRED[1]],postJiny:L?L.postJiny:'',prist:'',pvc:'',kal:'',popis:L?L.popis:'',
+ const r=normRev({id:uid('r'),cislo:`${f.kod||'REV'}_${m.cislo||'?'}/${yr}`,druh:'pravidelná',datum:today(),predano:today(),prevzal:L?L.prevzal:'',prevzalFce:L?L.prevzalFce:'',pred:L?[...L.pred]:[PRED[0],PRED[1]],postJiny:L?L.postJiny:'',prist:'',pvc:'',kal:'',popis:L?L.popis:'',
   zk:Object.fromEntries(CK.map(([k])=>[k,L&&(L.zk||{})[k]==='-'?'-':k==='jine'&&!(L&&L.zkJine)?'-':'V'])),zkJine:L?L.zkJine:'',nv:Object.fromEntries(NVR.map(([k])=>[k,{s:L&&(L.nv[k]||{}).s==='-'?'-':'A',z:L?(L.nv[k]||{}).z||NVZ0[k]||'vizuálně':NVZ0[k]||'vizuálně'}])),
   uS:L?L.uS:'500',uR:L?L.uR:'500',rpe:'',zs:'',risoS:'',risoR:'',dokPruv:L?L.dokPruv:'ANO',dokProv:L?L.dokProv:'ANO',mer:L?L.mer.map(x=>Object.assign({},x,{id:uid('x'),hod:''})):[],zav:[],zaverE:'auto',zaverNV:'auto',dalsi:'',pozn:'',btJm:'',btMisto:'',btDat:''});
  m.revs.push(r);ui.rid=r.id;ui.tab='rev';touch(m);renderAll();toast(L?'Nová zpráva – nastavení převzato z minulé':'Založena první zpráva')}
